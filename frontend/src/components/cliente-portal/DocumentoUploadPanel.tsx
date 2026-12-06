@@ -60,8 +60,8 @@ export function DocumentoUploadPanel({ token, documentos }: DocumentoUploadPanel
                 <div className="flex items-center gap-2">
                   <span className="font-medium">
                     {doc.nombre}
-                    {doc.obligatorio && (
-                <span className="ml-1 text-amber-700" title="Obligatorio" aria-label="Obligatorio">
+                    {(doc.activoPorDefecto ?? doc.obligatorio ?? true) && (
+                <span className="ml-1 text-amber-700" title="Requerido" aria-label="Requerido">
                   *
                 </span>
                     )}

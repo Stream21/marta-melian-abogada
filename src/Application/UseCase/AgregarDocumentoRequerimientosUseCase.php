@@ -25,7 +25,7 @@ final class AgregarDocumentoRequerimientosUseCase
         string $expedienteId,
         string $nombre,
         string $descripcion = '',
-        bool $obligatorio = true,
+        bool $obligatorio = true, // legacy unused: checklist activo siempre bloquea
         string $tipo = 'individual',
         int $maxImagenes = 1,
     ): string {
@@ -56,7 +56,7 @@ final class AgregarDocumentoRequerimientosUseCase
             $id,
             $nombre,
             trim($descripcion),
-            $obligatorio,
+            true,
             TipoDocumentoRequerido::fromString($tipo),
             max(1, $maxImagenes),
             $maxOrden + 1,

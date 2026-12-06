@@ -72,7 +72,7 @@ final class TramiteDocumentoRequeridoRepository implements TramiteDocumentoReque
             $orm->setFase($documento->fase()->value);
             $orm->setNombre($documento->nombre());
             $orm->setDescripcion($documento->descripcion());
-            $orm->setObligatorio($documento->obligatorio());
+            $orm->setActivoPorDefecto($documento->activoPorDefecto());
             $orm->setTipo($documento->tipo()->value);
             $orm->setMaxImagenes($documento->maxImagenes());
             $orm->setFormatos($documento->formatos());
@@ -97,7 +97,7 @@ final class TramiteDocumentoRequeridoRepository implements TramiteDocumentoReque
             FaseDocumentoTramite::fromValue($orm->getFase()),
             $orm->getNombre(),
             $orm->getDescripcion(),
-            $orm->isObligatorio(),
+            $orm->isActivoPorDefecto(),
             TipoDocumentoRequerido::fromString($orm->getTipo()),
             $orm->getMaxImagenes(),
             $orm->getFormatos(),

@@ -12,7 +12,7 @@ namespace App\Infrastructure\Persistence\Migration;
  *     orden: int,
  *     nombre: string,
  *     descripcion: string,
- *     obligatorio: bool,
+ *     activoPorDefecto: bool,
  *     tipo: string,
  *     max_imagenes: int
  * }
@@ -129,7 +129,7 @@ final class ArraigoDocumentacionSeedData
         int $orden,
         string $nombre,
         string $descripcion,
-        bool $obligatorio = true,
+        bool $activoPorDefecto = true,
         string $tipo = 'individual',
         int $maxImagenes = 1,
     ): array {
@@ -138,7 +138,7 @@ final class ArraigoDocumentacionSeedData
             'orden' => $orden,
             'nombre' => $nombre,
             'descripcion' => $descripcion,
-            'obligatorio' => $obligatorio,
+            'activoPorDefecto' => $activoPorDefecto,
             'tipo' => $tipo,
             'max_imagenes' => $maxImagenes,
         ];

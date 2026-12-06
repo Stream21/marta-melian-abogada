@@ -34,7 +34,7 @@ No hay roles de secretaría/pasante en v1. `ROLE_ADMIN` vs `ROLE_USER`: existe e
 3. **Expedientes** — alta, fases `contratacion → documentacion → tramitacion → resolucion`, estados abierto/cancelado/archivado, cancelar/reabrir, canales de aviso.
 4. **Contratación (portal + despacho)** — datos/identidad (OCR), firmas (hoja encargo, designación, RGPD) con OTP SMS, pago Stripe o instrucciones; validar/devolver pasos.
 5. **Cobro → Holded** — al confirmar cobro: sincronizar contacto, generar/actualizar factura y registrar pago en Holded (entre pago validado y avance a documentación).
-6. **Documentación** — checklist, subida cliente/abogado, validar/devolver/derivar, avanzar a tramitación.
+6. **Documentación** — checklist activo + carta de plantilla (activar a demanda), subida cliente/abogado, validar/devolver/derivar, avanzar a tramitación cuando el checklist está completo.
 7. **Tramitación** — presentación, seguimiento Mercurio, requerimientos (campos/docs/oficios), escritos, avanzar a resolución.
 8. **Resolución** — registro outcome / gestión post-resolución (según código actual).
 9. **Gastos, agenda, dashboard, búsqueda, facturación global, notas, archivo ZIP.**

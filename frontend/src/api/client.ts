@@ -1596,13 +1596,24 @@ export const api = {
     body: {
       nombre: string;
       descripcion?: string;
-      obligatorio?: boolean;
       tipo?: 'individual' | 'conjunto';
       maxImagenes?: number;
     },
   ) =>
     request<{ id: string }>(
       '/api/expedientes/' + encodeURIComponent(expedienteId) + '/documentacion/documentos',
+      { method: 'POST', body: JSON.stringify(body) },
+    ),
+
+  activarDocumentoDocumentacion: (
+    expedienteId: string,
+    body: {
+      servicioDocumentoRequeridoId?: string | null;
+      tramiteDocumentoRequeridoId?: string | null;
+    },
+  ) =>
+    request<{ id: string; documentacion: DocumentacionResponse }>(
+      '/api/expedientes/' + encodeURIComponent(expedienteId) + '/documentacion/documentos/activar',
       { method: 'POST', body: JSON.stringify(body) },
     ),
 
@@ -2629,6 +2640,18 @@ export interface DocumentacionProgresoResponse {
   documentacionListo: boolean;
 }
 
+export interface CartaDocumentoDisponible {
+  servicioDocumentoRequeridoId: string | null;
+  tramiteDocumentoRequeridoId: string | null;
+  origen: string;
+  origenLabel: string;
+  nombre: string;
+  descripcion: string;
+  tipo: string;
+  maxImagenes: number;
+  orden: number;
+}
+
 export interface DocumentacionResponse {
   expedienteId: string;
   numero: string;
@@ -2637,6 +2660,7 @@ export interface DocumentacionResponse {
   estadoFaseLabel: string;
   accessUrl: string | null;
   documentos: DocumentacionDocumentoResponse[];
+  cartaDisponible?: CartaDocumentoDisponible[];
   escritos: DocumentacionEscritoResponse[];
   progreso: DocumentacionProgresoResponse;
   puedeAvanzarFase3: boolean;
@@ -2848,7 +2872,9 @@ export interface DocumentoRequerido {
   fase: FaseExpediente;
   nombre: string;
   descripcion: string;
-  obligatorio: boolean;
+  activoPorDefecto: boolean;
+  /** @deprecated use activoPorDefecto */
+  obligatorio?: boolean;
   tipo: TipoDocumentoRequerido;
   maxImagenes: number;
   orden: number;
@@ -2861,7 +2887,8 @@ export interface ContratacionDocumentoResponse {
   id: string;
   nombre: string;
   descripcion: string;
-  obligatorio: boolean;
+  activoPorDefecto?: boolean;
+  obligatorio?: boolean;
   tipo: string;
   maxImagenes: number;
   estado: string;
@@ -2917,8 +2944,8 @@ export interface ExpedienteAuditoriaResponse {
 
 export type DocumentoRequeridoInput = Pick<
   DocumentoRequerido,
-  'fase' | 'nombre' | 'descripcion' | 'obligatorio' | 'tipo' | 'maxImagenes' | 'orden'
-> & { id?: string };
+  'fase' | 'nombre' | 'descripcion' | 'tipo' | 'maxImagenes' | 'orden'
+> & { id?: string; activoPorDefecto: boolean; obligatorio?: boolean };
 
 export interface DocumentosRequeridosResponse {
   documentos: DocumentoRequerido[];

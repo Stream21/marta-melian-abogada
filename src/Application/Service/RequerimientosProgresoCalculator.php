@@ -13,6 +13,8 @@ use App\Domain\Entity\SubidoPorDocumento;
 final class RequerimientosProgresoCalculator
 {
     /**
+     * Checklist activo: todos los documentos instanciados bloquean el avance.
+     *
      * @param ExpedienteDocumentoRequerido[] $documentos
      * @param array<string, ExpedienteDocumentoEntregado> $entregasPorDocId
      *
@@ -31,47 +33,37 @@ final class RequerimientosProgresoCalculator
     public function calcular(array $documentos, array $entregasPorDocId): array
     {
         $total = count($documentos);
-        $obligatorios = 0;
         $validados = 0;
         $pendientesEntrega = 0;
         $enRevision = 0;
         $rechazados = 0;
-        $obligatoriosValidados = 0;
 
         foreach ($documentos as $doc) {
-            if ($doc->obligatorio()) {
-                ++$obligatorios;
-            }
-
             $entrega = $entregasPorDocId[$doc->id()->value()] ?? null;
             $estado = $entrega?->estado() ?? EstadoDocumentoEntregado::Pendiente;
 
             match ($estado) {
-                EstadoDocumentoEntregado::Validado => (function () use (&$validados, $doc, &$obligatoriosValidados): void {
-                    ++$validados;
-                    if ($doc->obligatorio()) {
-                        ++$obligatoriosValidados;
-                    }
-                })(),
+                EstadoDocumentoEntregado::Validado => ++$validados,
                 EstadoDocumentoEntregado::Entregado => ++$enRevision,
                 EstadoDocumentoEntregado::Rechazado => ++$rechazados,
                 default => ++$pendientesEntrega,
             };
         }
 
-        $todosObligatoriosValidados = $obligatorios > 0 && $obligatoriosValidados === $obligatorios;
+        $todosValidados = $total > 0 && $validados === $total;
         $ningunoEnRevision = 0 === $enRevision;
 
         return [
             'total' => $total,
-            'obligatorios' => $obligatorios,
+            // Compat API: "obligatorios" = documentos del checklist activo.
+            'obligatorios' => $total,
             'validados' => $validados,
             'pendientesEntrega' => $pendientesEntrega,
             'enRevision' => $enRevision,
             'rechazados' => $rechazados,
-            'todosObligatoriosValidados' => $todosObligatoriosValidados,
+            'todosObligatoriosValidados' => $todosValidados,
             'ningunoEnRevision' => $ningunoEnRevision,
-            'documentacionListo' => $todosObligatoriosValidados && $ningunoEnRevision,
+            'documentacionListo' => $todosValidados && $ningunoEnRevision,
         ];
     }
 

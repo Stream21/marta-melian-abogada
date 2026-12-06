@@ -35,17 +35,12 @@ final class RequerimientosCompletitudValidator
 
         $documentos = $this->documentoRequeridoRepository->findByExpediente($expedienteId);
         $total = count($documentos);
-        $obligatorios = 0;
         $validados = 0;
         $pendientesEntrega = 0;
         $enRevision = 0;
         $rechazados = 0;
 
         foreach ($documentos as $doc) {
-            if (!$doc->obligatorio()) {
-                continue;
-            }
-            ++$obligatorios;
             $estado = ($entregas[$doc->id()->value()] ?? null)?->estado()->value
                 ?? EstadoDocumentoEntregado::Pendiente->value;
             match ($estado) {
@@ -56,20 +51,9 @@ final class RequerimientosCompletitudValidator
             };
         }
 
-        foreach ($documentos as $doc) {
-            if ($doc->obligatorio()) {
-                continue;
-            }
-            $estado = ($entregas[$doc->id()->value()] ?? null)?->estado()->value
-                ?? EstadoDocumentoEntregado::Pendiente->value;
-            if (EstadoDocumentoEntregado::Entregado->value === $estado) {
-                ++$enRevision;
-            }
-        }
-
-        $todosObligatoriosValidados = $obligatorios > 0 && $validados === $obligatorios;
+        $todosValidados = $total > 0 && $validados === $total;
         $ningunoEnRevision = 0 === $enRevision;
-        $documentacionListo = $todosObligatoriosValidados && $ningunoEnRevision;
+        $documentacionListo = $todosValidados && $ningunoEnRevision;
 
         $expediente = $this->expedienteRepository->findById($expedienteId);
         if ($documentacionListo && null !== $expediente
@@ -81,12 +65,12 @@ final class RequerimientosCompletitudValidator
 
         return [
             'total' => $total,
-            'obligatorios' => $obligatorios,
+            'obligatorios' => $total,
             'validados' => $validados,
             'pendientesEntrega' => $pendientesEntrega,
             'enRevision' => $enRevision,
             'rechazados' => $rechazados,
-            'todosObligatoriosValidados' => $todosObligatoriosValidados,
+            'todosObligatoriosValidados' => $todosValidados,
             'ningunoEnRevision' => $ningunoEnRevision,
             'documentacionListo' => $documentacionListo,
         ];

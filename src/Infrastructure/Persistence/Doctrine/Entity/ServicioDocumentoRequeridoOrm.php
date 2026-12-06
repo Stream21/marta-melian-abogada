@@ -28,8 +28,8 @@ class ServicioDocumentoRequeridoOrm
     #[ORM\Column(type: Types::TEXT)]
     private string $descripcion = '';
 
-    #[ORM\Column(type: Types::BOOLEAN)]
-    private bool $obligatorio = true;
+    #[ORM\Column(name: 'activo_por_defecto', type: Types::BOOLEAN)]
+    private bool $activoPorDefecto = true;
 
     #[ORM\Column(type: Types::STRING, length: 20)]
     private string $tipo = 'individual';
@@ -100,14 +100,14 @@ class ServicioDocumentoRequeridoOrm
         $this->descripcion = $descripcion;
     }
 
-    public function isObligatorio(): bool
+    public function isActivoPorDefecto(): bool
     {
-        return $this->obligatorio;
+        return $this->activoPorDefecto;
     }
 
-    public function setObligatorio(bool $obligatorio): void
+    public function setActivoPorDefecto(bool $activoPorDefecto): void
     {
-        $this->obligatorio = $obligatorio;
+        $this->activoPorDefecto = $activoPorDefecto;
     }
 
     public function getTipo(): string

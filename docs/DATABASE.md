@@ -25,8 +25,8 @@
 |-------|----------|
 | `servicio` | Nombre único case-insensitive (`LOWER(TRIM(nombre))`) |
 | `tramite` | FK → `servicio`; único `(servicio_id, LOWER(TRIM(nombre)))` |
-| `tramite_documento_requerido` | FK → `tramite` CASCADE |
-| `servicio_documento_requerido` | FK → `servicio` CASCADE |
+| `tramite_documento_requerido` | FK → `tramite` CASCADE · `activo_por_defecto` (baseline vs carta) |
+| `servicio_documento_requerido` | FK → `servicio` CASCADE · `activo_por_defecto` (baseline vs carta) |
 | `escrito_plantilla` | Único `(tramite_id, tipo)` CASCADE |
 | `hoja_encargo_plantilla` | Único `tramite_id` |
 | `tramite_campo_formulario` / `servicio_campo_formulario` | Campos dinámicos CASCADE |
@@ -40,7 +40,7 @@
 | `expediente_firma_otp` | Hash OTP, intentos, expiración |
 | `expediente_hito` | Auditoría/timeline · CASCADE |
 | `notificacion_hito_leida` | FK → hito |
-| `expediente_documento_requerido` | Checklist instancia |
+| `expediente_documento_requerido` | Checklist **activo** (solo docs activados; todos bloquean avance) |
 | `expediente_documento_entregado` | Uniques parciales por doc requerido |
 | `expediente_documento_archivo` | Paths de ficheros (binario en disco) |
 | `expediente_escrito` | Escritos generados |

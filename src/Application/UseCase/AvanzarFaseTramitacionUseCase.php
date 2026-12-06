@@ -38,7 +38,7 @@ final class AvanzarFaseTramitacionUseCase
 
         $progreso = $this->completitudValidator->resumen($id);
         if (!$progreso['documentacionListo']) {
-            throw new \InvalidArgumentException('Aún hay documentos obligatorios pendientes de validar.');
+            throw new \InvalidArgumentException('Aún hay documentos del checklist pendientes de validar.');
         }
 
         if (EstadoFaseExpediente::DocumentacionListo !== $expediente->estadoFase()) {

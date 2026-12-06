@@ -58,7 +58,7 @@ final class AvanzarTramitacionUseCase
 
         if (!$progreso['documentacionListo']) {
             throw new \InvalidArgumentException(
-                'Debe validar todos los documentos obligatorios antes de pasar a tramitación.',
+                'Debe validar todos los documentos del checklist antes de pasar a tramitación.',
             );
         }
 

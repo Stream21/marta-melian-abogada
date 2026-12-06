@@ -52,7 +52,7 @@ final class GuardarDocumentosRequeridosUseCase
             'fase' => $doc->fase()->value,
             'nombre' => $doc->nombre(),
             'descripcion' => $doc->descripcion(),
-            'obligatorio' => $doc->obligatorio(),
+            'activoPorDefecto' => $doc->activoPorDefecto(),
             'tipo' => $doc->tipo()->value,
             'maxImagenes' => $doc->maxImagenes(),
             'orden' => $doc->orden(),
@@ -95,7 +95,7 @@ final class GuardarDocumentosRequeridosUseCase
                 $fase,
                 $nombre,
                 trim((string) ($item['descripcion'] ?? '')),
-                (bool) ($item['obligatorio'] ?? true),
+                $this->resolveActivoPorDefecto($item),
                 $tipo,
                 $maxImagenes,
                 self::FORMATO_ENTREGA,
@@ -131,5 +131,21 @@ final class GuardarDocumentosRequeridosUseCase
         }
 
         return $maxImagenes;
+    }
+
+    /**
+     * @param array<string, mixed> $item
+     */
+    private function resolveActivoPorDefecto(array $item): bool
+    {
+        if (array_key_exists('activoPorDefecto', $item)) {
+            return (bool) $item['activoPorDefecto'];
+        }
+
+        if (array_key_exists('obligatorio', $item)) {
+            return (bool) $item['obligatorio'];
+        }
+
+        return true;
     }
 }

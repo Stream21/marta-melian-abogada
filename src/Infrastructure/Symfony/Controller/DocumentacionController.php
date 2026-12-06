@@ -6,6 +6,7 @@ namespace App\Infrastructure\Symfony\Controller;
 
 use App\Application\Port\ExpedienteFileStoragePort;
 use App\Application\Service\DocumentoEntregaArchivoResolver;
+use App\Application\UseCase\ActivarDocumentoDocumentacionUseCase;
 use App\Application\UseCase\AgregarDocumentoRequerimientosUseCase;
 use App\Application\UseCase\AsignarDocumentoRequerimientoAlAbogadoUseCase;
 use App\Application\UseCase\AvanzarTramitacionUseCase;
@@ -33,6 +34,7 @@ final class DocumentacionController extends AbstractController
     public function __construct(
         private ObtenerRequerimientosExpedienteUseCase $obtenerRequerimientos,
         private AgregarDocumentoRequerimientosUseCase $agregarDocumento,
+        private ActivarDocumentoDocumentacionUseCase $activarDocumento,
         private ValidarDocumentoRequerimientosUseCase $validarDocumento,
         private DevolverDocumentoRequerimientosUseCase $devolverDocumento,
         private AsignarDocumentoRequerimientoAlAbogadoUseCase $asignarDocumentoAbogado,
@@ -67,12 +69,33 @@ final class DocumentacionController extends AbstractController
                 $id,
                 (string) ($data['nombre'] ?? ''),
                 (string) ($data['descripcion'] ?? ''),
-                (bool) ($data['obligatorio'] ?? true),
+                true,
                 (string) ($data['tipo'] ?? 'individual'),
                 (int) ($data['maxImagenes'] ?? 1),
             );
 
             return new JsonResponse(['id' => $docId], Response::HTTP_CREATED);
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['message' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
+        }
+    }
+
+    #[Route(path: '/documentos/activar', name: 'activar_documento', methods: ['POST'])]
+    public function activarDocumento(string $id, Request $request): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true) ?? [];
+
+        try {
+            $docId = ($this->activarDocumento)(
+                $id,
+                isset($data['servicioDocumentoRequeridoId']) ? (string) $data['servicioDocumentoRequeridoId'] : null,
+                isset($data['tramiteDocumentoRequeridoId']) ? (string) $data['tramiteDocumentoRequeridoId'] : null,
+            );
+
+            return new JsonResponse([
+                'id' => $docId,
+                'documentacion' => ($this->obtenerRequerimientos)($id),
+            ], Response::HTTP_CREATED);
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['message' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }

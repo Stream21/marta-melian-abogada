@@ -40,6 +40,7 @@ function normalizeDocumento(doc: DocumentoRequerido, index: number): DocumentoRe
   return {
     ...doc,
     fase: normalizeFase(doc.fase),
+    activoPorDefecto: doc.activoPorDefecto ?? doc.obligatorio ?? true,
     tipo,
     maxImagenes: tipo === 'individual' ? 1 : (doc.maxImagenes ?? 2),
     orden: index,
@@ -54,12 +55,12 @@ function capturaLabel(doc: DocumentoRequerido): string | null {
 }
 
 function toPayload(documentos: DocumentoRequerido[]) {
-  return documentos.map(({ id, nombre, descripcion, obligatorio, tipo, maxImagenes }, index) => ({
+  return documentos.map(({ id, nombre, descripcion, activoPorDefecto, obligatorio, tipo, maxImagenes }, index) => ({
     id,
     fase: FASE_DOCUMENTOS_CLIENTE,
     nombre,
     descripcion,
-    obligatorio,
+    activoPorDefecto: activoPorDefecto ?? obligatorio ?? true,
     tipo,
     maxImagenes: tipo === 'individual' ? 1 : maxImagenes,
     orden: index,
@@ -146,7 +147,7 @@ export function DocumentosRequeridosEditor({
           fase: FASE_DOCUMENTOS_CLIENTE,
           nombre: values.nombre,
           descripcion: values.descripcion,
-          obligatorio: values.obligatorio,
+          activoPorDefecto: values.activoPorDefecto,
           tipo: values.tipo,
           maxImagenes: values.maxImagenes,
           orden: documentos.length,
@@ -160,7 +161,7 @@ export function DocumentosRequeridosEditor({
               ...d,
               nombre: values.nombre,
               descripcion: values.descripcion,
-              obligatorio: values.obligatorio,
+              activoPorDefecto: values.activoPorDefecto,
               tipo: values.tipo,
               maxImagenes: values.maxImagenes,
             }
@@ -250,8 +251,8 @@ export function DocumentosRequeridosEditor({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium text-foreground">{item.nombre}</p>
-                        <Badge variant={item.obligatorio ? 'default' : 'secondary'}>
-                          {item.obligatorio ? 'Obligatorio' : 'Opcional'}
+                        <Badge variant={(item.activoPorDefecto ?? item.obligatorio) ? 'default' : 'secondary'}>
+                          {(item.activoPorDefecto ?? item.obligatorio) ? 'Activo por defecto' : 'Carta'}
                         </Badge>
                         {imagenesLabel && <Badge variant="outline">{imagenesLabel}</Badge>}
                         {readOnly && <Badge variant="outline">Del servicio</Badge>}

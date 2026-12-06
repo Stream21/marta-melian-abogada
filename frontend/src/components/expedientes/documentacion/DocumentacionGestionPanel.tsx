@@ -4,6 +4,7 @@ import { useMercureContratacion } from '@/hooks/useMercureContratacion';
 import {
   api,
   openAuthenticatedDocument,
+  type CartaDocumentoDisponible,
   type DocumentacionDocumentoResponse,
 } from '@/api/client';
 import { Badge } from '@/components/ui/badge';
@@ -107,6 +108,18 @@ export function DocumentacionGestionPanel({
     queryKey: ['documentacion-fase', expedienteId],
     queryFn: () => api.getDocumentacion(expedienteId),
     refetchInterval: 8000,
+  });
+
+  const activarCartaMutation = useMutation({
+    mutationFn: (item: CartaDocumentoDisponible) =>
+      api.activarDocumentoDocumentacion(expedienteId, {
+        servicioDocumentoRequeridoId: item.servicioDocumentoRequeridoId,
+        tramiteDocumentoRequeridoId: item.tramiteDocumentoRequeridoId,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['documentacion-fase', expedienteId] });
+      void queryClient.invalidateQueries({ queryKey: ['expedientes'] });
+    },
   });
 
   const validarMutation = useMutation({
@@ -236,8 +249,8 @@ export function DocumentacionGestionPanel({
               Fase 2 · Documentación
             </h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Valide los documentos del cliente o adjúntelos usted directamente. Cada archivo subido se
-              guarda como PDF independiente.
+              Valide el checklist activo o adjunte archivos usted. Active documentos adicionales desde la
+              carta del servicio/trámite. Cada archivo subido se guarda como PDF independiente.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -255,10 +268,11 @@ export function DocumentacionGestionPanel({
 
         <ActiveDocumentUploadsPanel uploads={activeUploads} className="mb-4" />
 
+        <h3 className="mb-2 text-sm font-semibold text-foreground">Checklist activo</h3>
         <div className="grid gap-3">
           {data.documentos.length === 0 ? (
             <p className="text-sm text-muted-foreground italic py-4 text-center">
-              No hay documentos configurados. Añada uno o revise la plantilla del trámite.
+              No hay documentos activos. Active alguno desde la carta o añada uno manualmente.
             </p>
           ) : (
             data.documentos.map((doc) => {
@@ -291,7 +305,7 @@ export function DocumentacionGestionPanel({
                       <div className="flex flex-wrap items-center gap-2">
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <span className="font-medium">{doc.nombre}</span>
-                        {doc.obligatorio && <Badge variant="warning">Obligatorio</Badge>}
+                        <Badge variant="outline">{doc.origenLabel}</Badge>
                         <Badge variant={estadoBadgeVariant(doc.estado)}>{doc.estadoLabel}</Badge>
                       </div>
                       {doc.descripcion && (
@@ -495,6 +509,58 @@ export function DocumentacionGestionPanel({
             })
           )}
         </div>
+
+        {(data.cartaDisponible?.length ?? 0) > 0 && (
+          <div className="mt-8 space-y-3 border-t border-border pt-6">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">Carta del servicio / trámite</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Documentos disponibles para activar en este expediente. Al activarlos pasan al checklist
+                y deben validarse para avanzar.
+              </p>
+            </div>
+            <div className="grid gap-3">
+              {data.cartaDisponible?.map((item) => {
+                const key =
+                  item.servicioDocumentoRequeridoId ??
+                  item.tramiteDocumentoRequeridoId ??
+                  item.nombre;
+                return (
+                  <div
+                    key={key}
+                    className="flex flex-col gap-3 rounded-xl border border-dashed border-border bg-muted/10 p-4 sm:flex-row sm:items-start sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">{item.nombre}</span>
+                        <Badge variant="secondary">{item.origenLabel}</Badge>
+                        <Badge variant="outline">Carta</Badge>
+                      </div>
+                      {item.descripcion && (
+                        <p className="text-sm text-muted-foreground">{item.descripcion}</p>
+                      )}
+                    </div>
+                    <Button
+                      size="sm"
+                      className="shrink-0"
+                      disabled={activarCartaMutation.isPending}
+                      onClick={() => activarCartaMutation.mutate(item)}
+                    >
+                      Activar
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+            {activarCartaMutation.error && (
+              <p className="text-sm text-destructive">
+                {activarCartaMutation.error instanceof Error
+                  ? activarCartaMutation.error.message
+                  : 'No se pudo activar el documento.'}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <DocumentacionDerivarClienteModal

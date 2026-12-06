@@ -91,6 +91,11 @@ final class RequerimientosDuplicadosService
                     $clavesServicio[$clave] = true;
                 }
 
+                // Solo baseline: la carta (activoPorDefecto=false) se activa a demanda.
+                if (!$doc->activoPorDefecto()) {
+                    continue;
+                }
+
                 if (isset($existentesServicio[$doc->id()->value()])) {
                     continue;
                 }
@@ -100,7 +105,7 @@ final class RequerimientosDuplicadosService
                     $expedienteId,
                     $doc->nombre(),
                     $doc->descripcion(),
-                    $doc->obligatorio(),
+                    true,
                     $doc->tipo(),
                     $doc->maxImagenes(),
                     $orden++,
@@ -122,6 +127,10 @@ final class RequerimientosDuplicadosService
                     continue;
                 }
 
+                if (!$doc->activoPorDefecto()) {
+                    continue;
+                }
+
                 if (isset($existentesTramite[$doc->id()->value()])) {
                     continue;
                 }
@@ -131,7 +140,7 @@ final class RequerimientosDuplicadosService
                     $expedienteId,
                     $doc->nombre(),
                     $doc->descripcion(),
-                    $doc->obligatorio(),
+                    true,
                     $doc->tipo(),
                     $doc->maxImagenes(),
                     max(100, $orden++),

@@ -115,3 +115,12 @@
 - **Decisión:** No implementar gestión de trámites no extranjería hasta visto bueno de la clienta.
 - **Alternativas:** Generalizar ya el modelo de trámites genéricos.
 - **Consecuencias:** Fase 5 bloqueada; copy Mercurio aceptable en v1.
+
+## ADR-012 — Documentos: carta + activación (sin opcionales)
+
+- **Estado:** aceptada
+- **Fecha:** 2026-12-06
+- **Contexto:** La plantilla acumulaba muchos documentos «opcionales» que ensuciaban el checklist y la completitud.
+- **Decisión:** En plantilla, `activo_por_defecto` (ex-`obligatorio`). Baseline nace activo en el expediente; el resto queda en la **carta** y la abogada lo **activa** a demanda. Todo documento del checklist bloquea el avance a tramitación.
+- **Alternativas:** Mantener opcional no bloqueante; activar todo a demanda sin baseline.
+- **Consecuencias:** `GET .../documentacion` expone `cartaDisponible`; `POST .../documentos/activar`; reconciliación no reinyecta la carta; Mercurio no cambia.

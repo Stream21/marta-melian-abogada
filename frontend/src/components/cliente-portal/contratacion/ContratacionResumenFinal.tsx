@@ -17,7 +17,9 @@ export function ContratacionResumenFinal({
   esperandoAbogado = false,
 }: ContratacionResumenFinalProps) {
   const pasos = data.pasos ?? [];
-  const docs = (data.documentosRequeridos ?? []).filter((d) => d.obligatorio);
+  const docs = (data.documentosRequeridos ?? []).filter(
+    (d) => d.activoPorDefecto ?? d.obligatorio ?? true,
+  );
   const firmas = data.documentosFirma ?? [];
   const pago = data.resumenPago;
 

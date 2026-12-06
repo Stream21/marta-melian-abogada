@@ -46,7 +46,7 @@ final class ContratacionCompletitudValidator
         }
 
         foreach ($requeridos as $doc) {
-            if ($doc->fase() !== FaseDocumentoTramite::DocumentacionBasica || !$doc->obligatorio()) {
+            if ($doc->fase() !== FaseDocumentoTramite::DocumentacionBasica || !$doc->activoPorDefecto()) {
                 continue;
             }
             if (!isset($entregadosPorDoc[$doc->id()->value()])) {

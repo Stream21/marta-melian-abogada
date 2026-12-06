@@ -100,12 +100,16 @@ final class InicializarDocumentacionUseCase
                     $clavesServicio[$clave] = true;
                 }
 
+                if (!$doc->activoPorDefecto()) {
+                    continue;
+                }
+
                 $this->expedienteDocumentoRepository->save(new ExpedienteDocumentoRequerido(
                     new ExpedienteDocumentoRequeridoId(bin2hex(random_bytes(16))),
                     $expedienteId,
                     $doc->nombre(),
                     $doc->descripcion(),
-                    $doc->obligatorio(),
+                    true,
                     $doc->tipo(),
                     $doc->maxImagenes(),
                     $orden++,
@@ -128,12 +132,16 @@ final class InicializarDocumentacionUseCase
                     continue;
                 }
 
+                if (!$doc->activoPorDefecto()) {
+                    continue;
+                }
+
                 $this->expedienteDocumentoRepository->save(new ExpedienteDocumentoRequerido(
                     new ExpedienteDocumentoRequeridoId(bin2hex(random_bytes(16))),
                     $expedienteId,
                     $doc->nombre(),
                     $doc->descripcion(),
-                    $doc->obligatorio(),
+                    true,
                     $doc->tipo(),
                     $doc->maxImagenes(),
                     100 + $orden++,

@@ -18,7 +18,7 @@ final readonly class ServicioDocumentoRequerido
         private FaseDocumentoTramite $fase,
         private string $nombre,
         private string $descripcion,
-        private bool $obligatorio,
+        private bool $activoPorDefecto,
         private TipoDocumentoRequerido $tipo,
         private int $maxImagenes,
         private array $formatos,
@@ -51,9 +51,9 @@ final readonly class ServicioDocumentoRequerido
         return $this->descripcion;
     }
 
-    public function obligatorio(): bool
+    public function activoPorDefecto(): bool
     {
-        return $this->obligatorio;
+        return $this->activoPorDefecto;
     }
 
     public function tipo(): TipoDocumentoRequerido

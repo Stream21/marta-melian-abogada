@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 export interface DocumentoRequeridoFormValues {
   nombre: string;
   descripcion: string;
-  obligatorio: boolean;
+  activoPorDefecto: boolean;
   tipo: TipoDocumentoRequerido;
   maxImagenes: number;
 }
@@ -38,7 +38,7 @@ const DEFAULT_MAX_CONJUNTO = 5;
 const emptyValues: DocumentoRequeridoFormValues = {
   nombre: '',
   descripcion: '',
-  obligatorio: true,
+  activoPorDefecto: true,
   tipo: 'individual',
   maxImagenes: 1,
 };
@@ -84,7 +84,7 @@ export function DocumentoRequeridoFormModal({
       setValues({
         nombre: initial.nombre,
         descripcion: initial.descripcion,
-        obligatorio: initial.obligatorio,
+        activoPorDefecto: initial.activoPorDefecto ?? initial.obligatorio ?? true,
         tipo,
         maxImagenes,
       });
@@ -162,7 +162,7 @@ export function DocumentoRequeridoFormModal({
       onSubmit({
         nombre: values.nombre.trim(),
         descripcion: values.descripcion.trim(),
-        obligatorio: values.obligatorio,
+        activoPorDefecto: values.activoPorDefecto,
         tipo: values.tipo,
         maxImagenes,
       });
@@ -172,7 +172,7 @@ export function DocumentoRequeridoFormModal({
     onSubmit({
       nombre: values.nombre.trim(),
       descripcion: values.descripcion.trim(),
-      obligatorio: values.obligatorio,
+      activoPorDefecto: values.activoPorDefecto,
       tipo: values.tipo,
       maxImagenes: 1,
     });
@@ -288,15 +288,15 @@ export function DocumentoRequeridoFormModal({
             <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3">
               <input
                 type="checkbox"
-                checked={values.obligatorio}
-                onChange={(e) => setValues((v) => ({ ...v, obligatorio: e.target.checked }))}
+                checked={values.activoPorDefecto}
+                onChange={(e) => setValues((v) => ({ ...v, activoPorDefecto: e.target.checked }))}
                 disabled={isPending}
                 className="mt-0.5 h-4 w-4 rounded border-input text-primary focus-visible:ring-1 focus-visible:ring-ring"
               />
               <span className="text-sm leading-snug">
-                <span className="font-medium text-foreground">Documento obligatorio</span>
+                <span className="font-medium text-foreground">Activo por defecto en nuevos expedientes</span>
                 <span className="mt-0.5 block text-muted-foreground">
-                  El cliente deberá aportarlo para continuar el trámite.
+                  Se incluirá automáticamente en el checklist al abrir la documentación. Si no, quedará en la carta para activar a demanda.
                 </span>
               </span>
             </label>

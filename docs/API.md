@@ -82,7 +82,7 @@ Duplicado cliente → respuesta especial `ClienteDuplicadoJsonResponse` (no inve
 |---------|-----------------|
 | `/api/expedientes` | GET list/show, POST create/alta, cancelar/reabrir, facturación, sync Holded, payments, auditoria, archivo ZIP |
 | `…/contratacion` | GET, PUT condiciones-pago/datos-cliente, POST validar/devolver/{paso}, avanzar-documentacion, identidad |
-| `…/documentacion` | GET, CRUD docs validar/devolver/subir, avanzar-tramitacion |
+| `…/documentacion` | GET (`documentos` + `cartaDisponible`), POST docs / docs/activar, validar/devolver/subir, avanzar-tramitacion |
 | `…/tramitacion` | presentación, seguimiento, requerimientos (+ docs/campos/oficio/presentar), avanzar-resolucion |
 | `…/resolucion` | GET/POST, gestiones, recordatorio, archivar |
 | `…/escritos`, `…/notas` | CRUD / archivar |

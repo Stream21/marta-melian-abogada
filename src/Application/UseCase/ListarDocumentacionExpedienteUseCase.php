@@ -105,7 +105,8 @@ final class ListarDocumentacionExpedienteUseCase
                     'faseNegocioLabel' => $faseNegocio->label(),
                     'origen' => 'requisito_tramite',
                     'origenLabel' => 'Requisito del trámite',
-                    'obligatorio' => $doc->obligatorio(),
+                    'activoPorDefecto' => $doc->activoPorDefecto(),
+                    'obligatorio' => $doc->activoPorDefecto(),
                     'estado' => $entregado?->estado()->value ?? 'pendiente',
                     'entregadoAt' => $entregado?->entregadoAt()->format(\DateTimeInterface::ATOM),
                     'descargaUrl' => null !== $entregado

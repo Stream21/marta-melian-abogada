@@ -54,7 +54,7 @@ final class ListarDocumentosContratacionUseCase
                 'id' => $doc->id()->value(),
                 'nombre' => $doc->nombre(),
                 'descripcion' => $doc->descripcion(),
-                'obligatorio' => $doc->obligatorio(),
+                'activoPorDefecto' => $doc->activoPorDefecto(),
                 'tipo' => $doc->tipo()->value,
                 'maxImagenes' => $doc->maxImagenes(),
                 'estado' => $entregado?->estado()->value ?? 'pendiente',

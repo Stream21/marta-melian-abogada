@@ -176,8 +176,8 @@ function DocumentoRequisitoCard({
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="text-base font-semibold leading-snug text-foreground">
               {doc.nombre}
-              {doc.obligatorio && requiereAccion && (
-                <span className="ml-1 text-amber-700" title="Obligatorio" aria-label="Obligatorio">
+              {requiereAccion && (
+                <span className="ml-1 text-amber-700" title="Pendiente" aria-label="Pendiente">
                   *
                 </span>
               )}

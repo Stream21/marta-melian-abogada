@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\UseCase;
 
+use App\Application\Service\CartaDocumentacionService;
 use App\Application\Service\RequerimientosDocumentoFlagsService;
 use App\Application\Service\RequerimientosProgresoCalculator;
 use App\Domain\Entity\ExpedienteDocumentoEntregado;
@@ -24,6 +25,7 @@ final class ObtenerRequerimientosExpedienteUseCase
         private RequerimientosProgresoCalculator $progresoCalculator,
         private RequerimientosDocumentoFlagsService $documentoFlags,
         private InicializarDocumentacionUseCase $inicializarDocumentacion,
+        private CartaDocumentacionService $cartaDocumentacion,
         private string $frontendBaseUrl,
     ) {
     }
@@ -85,6 +87,7 @@ final class ObtenerRequerimientosExpedienteUseCase
             'estadoFaseLabel' => $expediente->estadoFase()->label(),
             'accessUrl' => $accessUrl,
             'documentos' => $documentos,
+            'cartaDisponible' => $this->cartaDocumentacion->disponibles($expediente, $documentosDb),
             'escritos' => [],
             'progreso' => $progreso,
             'puedeAvanzarFase3' => $progreso['documentacionListo'],

@@ -60,7 +60,7 @@ final class Version20260614130000 extends AbstractMigration
      */
     private function insertServicioDocumento(string $servicioId, array $doc, string $formatos, string $now): void
     {
-        $obligatorio = $doc['obligatorio'] ? 'true' : 'false';
+        $obligatorio = ($doc['activoPorDefecto'] ?? $doc['obligatorio'] ?? true) ? 'true' : 'false';
 
         $this->addSql(<<<SQL
 INSERT INTO servicio_documento_requerido (
@@ -88,7 +88,7 @@ SQL);
      */
     private function insertTramiteDocumento(string $tramiteId, array $doc, string $formatos, string $now): void
     {
-        $obligatorio = $doc['obligatorio'] ? 'true' : 'false';
+        $obligatorio = ($doc['activoPorDefecto'] ?? $doc['obligatorio'] ?? true) ? 'true' : 'false';
 
         $this->addSql(<<<SQL
 INSERT INTO tramite_documento_requerido (
