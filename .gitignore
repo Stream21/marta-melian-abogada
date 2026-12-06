@@ -28,3 +28,7 @@
 ###> lexik/jwt-authentication-bundle ###
 /config/jwt/*.pem
 ###< lexik/jwt-authentication-bundle ###
+
+# Python bytecode
+__pycache__/
+*.py[cod]

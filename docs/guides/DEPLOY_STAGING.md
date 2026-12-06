@@ -1,4 +1,6 @@
-# Manual: desarrollo local → staging (Hetzner)
+# Manual: desarrollo local → producción (Hetzner)
+
+> **Nombre histórico:** fichero/scripts `*staging*` = **prod** actual. No hay staging aparte. Resumen canónico: [`docs/DEPLOYMENT.md`](../DEPLOYMENT.md).
 
 Guía práctica para seguir desarrollando en tu PC y publicar cambios en el entorno compartido con Marta.
 
@@ -6,7 +8,7 @@ Guía práctica para seguir desarrollando en tu PC y publicar cambios en el ento
 
 ## Los dos entornos
 
-| | **Desarrollo (tu PC / WSL)** | **Staging (VPS)** |
+| | **Desarrollo (tu PC / WSL)** | **Producción (VPS)** |
 |--|-----------------------------|-------------------|
 | Dónde | `~/.../bufete-app-marta` | `/opt/bufete-app` |
 | URL | `http://localhost:5173` (+ API `8080`) o ngrok | **https://app.martamelianguerraabogados.com** |

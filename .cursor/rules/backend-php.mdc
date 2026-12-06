@@ -6,11 +6,11 @@ alwaysApply: false
 
 # Backend — Symfony & PHP
 
-- **PHP 8.2+**: `declare(strict_types=1);` obligatorio, propiedades `readonly`, Atributos.
-- **Doctrine**: Mapeo por atributos en Infrastructure. Sin lógica de persistencia en entidades de dominio.
-- **Validación**: Componente de validación de Symfony en DTOs de entrada.
-- **Seguridad**: Permisos mediante Voters (`Infrastructure\Symfony\Voter`).
-- **Repositorios**: Interfaz en `Domain\Repository\*RepositoryInterface`; implementación en `Infrastructure\Persistence\Doctrine\Repository`.
-- **PSR-12**: Seguir estándares de formato.
-- **SOLID/DRY**: Aplicar siempre.
-- **Tests**: Unitarios para Domain/Application, integración para Infrastructure.
+Detalle: `docs/CODE_STYLE.md` · Auth: `docs/SECURITY.md` · Capas: `docs/TRD.md`.
+
+- **PHP ≥8.4**: `declare(strict_types=1);`, propiedades `readonly`, atributos.
+- **Doctrine**: mapeo por atributos en Infrastructure. Sin lógica de persistencia en entidades de dominio.
+- **Validación**: componente Symfony en DTOs de entrada.
+- **Seguridad hoy**: `#[IsGranted]` / firewall; **Voters casi no existen** (añadir solo si hace falta matriz real — ver SECURITY).
+- **Repositorios**: interfaz en `Domain\Repository\*RepositoryInterface`; impl. en `Infrastructure\Persistence\Doctrine\Repository`.
+- **PSR-12** + tests: unitarios Domain/Application; integración Infrastructure.

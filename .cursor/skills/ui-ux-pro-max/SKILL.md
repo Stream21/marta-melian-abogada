@@ -18,7 +18,7 @@ This repo already has a brand system. **Do not invent a new palette.**
 
 1. Read `.cursor/skills/tailwind-design-system/SKILL.md` first for tokens (`primary`, `muted`, `.panel`, Badge variants).
 2. Use this skill for **UX decisions**: hierarchy, density, mobile touch, forms, progressive disclosure, a11y, anti-patterns.
-3. Stack for this project: **`react`** + **`shadcn`** + **`html-tailwind`** (not a greenfield landing default).
+3. Stack CSVs in-repo (only): **`react`** · **`shadcn`** · **`html-tailwind`**. Do not invent Next/Vue/mobile stacks.
 4. Prefer Lucide icons already in the frontend (no emoji as icons).
 
 ## Prerequisites

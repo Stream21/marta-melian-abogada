@@ -1,0 +1,117 @@
+# DECISIONS — ADRs
+
+> Nueva decisión → copiar plantilla abajo, incrementar ID, enlazar desde PRD/TRD si cambia alcance.
+
+## Plantilla
+
+```markdown
+## ADR-XXX — Título corto
+
+- **Estado:** propuesta | aceptada | reemplazada por ADR-YYY | obsoleta
+- **Fecha:** YYYY-MM-DD
+- **Contexto:** problema / fuerza que obliga a elegir
+- **Decisión:** qué se eligió
+- **Alternativas:** opciones descartadas
+- **Consecuencias:** trade-offs, qué hay que mantener
+```
+
+---
+
+## ADR-001 — Arquitectura hexagonal Symfony + React SPA
+
+- **Estado:** aceptada
+- **Fecha:** 2025-02 (aprox. inicio repo)
+- **Contexto:** App de despacho con integraciones y ciclo de expediente complejo.
+- **Decisión:** Backend hexagonal (`Domain` / `Application` / `Infrastructure`) + frontend React en `frontend/`.
+- **Alternativas:** Monolito Twig; BFF separado.
+- **Consecuencias:** Controllers delgados; dos stacks que desplegar; docs en TRD/CODE_STYLE.
+
+## ADR-002 — Un despacho por instancia (no multi-tenant)
+
+- **Estado:** aceptada
+- **Fecha:** 2026-10-03
+- **Contexto:** Producto reutilizable a futuro, pero operación actual = Bufete Melián.
+- **Decisión:** Una BD / una instancia por despacho. Multi-tenant fuera de v1.
+- **Alternativas:** Schema-per-tenant; fila `despacho_id` en todas las tablas.
+- **Consecuencias:** Branding vía `despacho_config`; clonar instancia para otro bufete.
+
+## ADR-003 — Cliente sin cuenta: acceso por token
+
+- **Estado:** aceptada
+- **Fecha:** 2026-06 (flujo contratación) / confirmado 2026-10-03
+- **Contexto:** Reducir fricción de alta y soporte de passwords de clientes.
+- **Decisión:** `access_token` opaco en URL `/acceso/{token}`; sin login cliente.
+- **Alternativas:** Cuenta + magic link; OTP login cada visita.
+- **Consecuencias:** Token = secreto de capacidad; sin TTL en código (ver SECURITY).
+
+## ADR-004 — Firmas con OTP SMS (no eIDAS)
+
+- **Estado:** aceptada
+- **Fecha:** 2026-06
+- **Contexto:** Necesidad de evidencia ligera de firma remota.
+- **Decisión:** OTP Twilio SMS + PDF firmado; eIDAS cualificada fuera de v1.
+- **Alternativas:** Solo checkbox; DocuSign/Signaturit.
+- **Consecuencias:** Coste SMS; dependencia Twilio; no equivalencia firma cualificada.
+
+## ADR-005 — Cobros Stripe + facturación Holded
+
+- **Estado:** aceptada
+- **Fecha:** 2025–2026
+- **Contexto:** Cobro al cliente y factura legal en Canarias (exento).
+- **Decisión:** Stripe Checkout/webhook para tarjeta; Holded para contacto/factura/cobros; cobro manual posible.
+- **Alternativas:** Solo Holded payments; Stripe Invoicing.
+- **Consecuencias:** Sync estados Holded; mock v1 en dev; API v2 en prod.
+
+## ADR-006 — Notificaciones: email + WhatsApp; SMS solo OTP
+
+- **Estado:** aceptada
+- **Fecha:** 2026
+- **Contexto:** Canales que ya usa el despacho; controlar coste.
+- **Decisión:** Avisos por email/WhatsApp según canales del expediente; SMS reservado a OTP.
+- **Alternativas:** SMS para todos los avisos.
+- **Consecuencias:** Plantillas Meta; techo coste mensajería.
+
+## ADR-007 — Realtime con Mercure
+
+- **Estado:** aceptada
+- **Fecha:** 2026
+- **Contexto:** Portal y despacho necesitan ver avances sin refresh duro.
+- **Decisión:** Hub Mercure + JWT publisher/subscriber; poll 8 s como respaldo en portal.
+- **Alternativas:** Solo polling; WebSockets propios.
+- **Consecuencias:** Servicio Docker extra; CORS Mercure en env.
+
+## ADR-008 — Entornos solo dev y prod
+
+- **Estado:** aceptada
+- **Fecha:** 2026-10-03
+- **Contexto:** VPS actual servía de “staging” compartido.
+- **Decisión:** Nombrar **prod** al VPS (`app.martamelianguerraabogados.com`); sin staging intermedio. Scripts pueden seguir llamándose `*staging*`.
+- **Alternativas:** Mantener staging + prod separados.
+- **Consecuencias:** Limpieza BD antes de datos reales; cuidado al experimentar en prod.
+
+## ADR-009 — Conventional Commits en inglés
+
+- **Estado:** aceptada
+- **Fecha:** 2026-10-03
+- **Contexto:** Agentes y humanos necesitan historial predecible.
+- **Decisión:** Conventional Commits EN + subject ≤72 + body si hace falta (CODE_STYLE).
+- **Alternativas:** Mensajes libres en español.
+- **Consecuencias:** Hooks/CI pueden validar formato más adelante.
+
+## ADR-010 — Observabilidad: Sentry elegido; analytics TBD
+
+- **Estado:** aceptada (parcial)
+- **Fecha:** 2026-10-03
+- **Contexto:** Prod sin error tracking centralizado.
+- **Decisión:** Adoptar Sentry; analytics sin herramienta aún.
+- **Alternativas:** Solo logs Docker; GlitchTip self-hosted.
+- **Consecuencias:** Fase 3 del plan; cableado [PENDIENTE].
+
+## ADR-011 — Ámbito jurídico activo = extranjería hasta OK clienta
+
+- **Estado:** aceptada
+- **Fecha:** 2026-10-03
+- **Contexto:** Catálogo y Mercurio orientados a extranjería; otros servicios deseados después.
+- **Decisión:** No implementar gestión de trámites no extranjería hasta visto bueno de la clienta.
+- **Alternativas:** Generalizar ya el modelo de trámites genéricos.
+- **Consecuencias:** Fase 5 bloqueada; copy Mercurio aceptable en v1.

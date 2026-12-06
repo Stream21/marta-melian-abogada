@@ -2,6 +2,8 @@
 
 Backend Symfony 7 + React (frontend en `frontend/`), Arquitectura Hexagonal, Docker. Gestión de expedientes y facturación para bufete de abogados.
 
+**Agentes / IA:** empezar por [AGENTS.md](AGENTS.md). Documentación de producto y técnica en [`docs/`](docs/).
+
 ## Requisitos
 
 - Docker y Docker Compose (Windows con WSL2 recomendado).
@@ -17,7 +19,8 @@ Backend Symfony 7 + React (frontend en `frontend/`), Arquitectura Hexagonal, Doc
 2. **Construir y levantar los contenedores** (PHP-FPM, Nginx, PostgreSQL)
 
    ```bash
-   docker compose up -d --build
+   bash scripts/docker-up.sh
+   # o: docker compose up -d --build
    ```
 
 3. **Instalar dependencias PHP** (dentro del contenedor)
@@ -45,12 +48,14 @@ docker compose exec php bin/console list
 docker compose exec php composer require symfony/orm-pack
 ```
 
-## Staging (VPS / Marta)
+## Producción (VPS / Marta)
 
+El nombre histórico “staging” en scripts/guías = **prod**.  
 Desarrollo local → GitHub → VPS: ver [docs/guides/DEPLOY_STAGING.md](docs/guides/DEPLOY_STAGING.md).
 
-URL staging: https://app.martamelianguerraabogados.com
+URL: https://app.martamelianguerraabogados.com
 
-## Estructura del backend
+## Estructura y arquitectura
 
-Ver [ARCHITECTURE.md](ARCHITECTURE.md) para la descripción de la arquitectura hexagonal y la ubicación del frontend React.
+Ver [docs/TRD.md](docs/TRD.md) (hexagonal, stack, runtime).  
+Deploy: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

@@ -21,8 +21,8 @@ bash scripts/ngrok-up.sh
 O manualmente:
 
 ```bash
-docker-compose up -d
-docker-compose --profile ngrok up -d ngrok
+docker compose up -d
+docker compose --profile ngrok up -d ngrok
 ```
 
 Inspector: [http://localhost:4040](http://localhost:4040)
@@ -60,7 +60,7 @@ MERCURE_CORS_ORIGINS=http://localhost:5173 http://localhost:8080 http://127.0.0.
 Reinicie servicios:
 
 ```bash
-docker-compose restart php node mercure ngrok
+docker compose restart php node mercure ngrok
 ```
 
 ## Stripe
@@ -80,5 +80,5 @@ docker-compose restart php node mercure ngrok
 
 ## Notas
 
-- Si ves «Welcome to Mercure» en la URL pública, reinicie ngrok tras el cambio a túnel único: `docker-compose --profile ngrok restart ngrok`
+- Si ves «Welcome to Mercure» en la URL pública, reinicie ngrok tras el cambio a túnel único: `docker compose --profile ngrok restart ngrok`
 - Las URLs ngrok gratuitas pueden cambiar al reiniciar el túnel; actualice `.env` y el endpoint de Stripe.
