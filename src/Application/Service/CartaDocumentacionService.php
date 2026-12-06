@@ -14,7 +14,7 @@ use App\Domain\ValueObject\ServicioId;
 use App\Domain\ValueObject\TramiteId;
 
 /**
- * Construye la carta de documentos de plantilla aún no activados en el expediente.
+ * Lista documentos de plantilla (activo_por_defecto=false) aún no solicitados en el expediente.
  */
 final class CartaDocumentacionService
 {

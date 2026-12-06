@@ -15,7 +15,7 @@ enum OrigenDocumentoRequeridoExpediente: string
         return match ($this) {
             self::Servicio => 'Del servicio',
             self::Tramite => 'Del trámite',
-            self::Manual => 'Añadido por el abogado',
+            self::Manual => 'Añadido',
         };
     }
 }

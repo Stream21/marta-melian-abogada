@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\UseCase;
 
 use App\Application\Service\CartaDocumentacionService;
+use App\Application\Service\DocumentacionChecklistClasificador;
 use App\Application\Service\RequerimientosDocumentoFlagsService;
 use App\Application\Service\RequerimientosProgresoCalculator;
 use App\Domain\Entity\ExpedienteDocumentoEntregado;
@@ -26,6 +27,7 @@ final class ObtenerRequerimientosExpedienteUseCase
         private RequerimientosDocumentoFlagsService $documentoFlags,
         private InicializarDocumentacionUseCase $inicializarDocumentacion,
         private CartaDocumentacionService $cartaDocumentacion,
+        private DocumentacionChecklistClasificador $checklistClasificador,
         private string $frontendBaseUrl,
     ) {
     }
@@ -67,6 +69,8 @@ final class ObtenerRequerimientosExpedienteUseCase
                 $doc,
                 $entregasPorDocId[$doc->id()->value()] ?? null,
                 $archivosPorEntregadoId,
+                $expediente->servicioId(),
+                $expediente->tramiteId(),
             ),
             $documentosDb,
         );
@@ -87,7 +91,7 @@ final class ObtenerRequerimientosExpedienteUseCase
             'estadoFaseLabel' => $expediente->estadoFase()->label(),
             'accessUrl' => $accessUrl,
             'documentos' => $documentos,
-            'cartaDisponible' => $this->cartaDocumentacion->disponibles($expediente, $documentosDb),
+            'documentosDisponibles' => $this->cartaDocumentacion->disponibles($expediente, $documentosDb),
             'escritos' => [],
             'progreso' => $progreso,
             'puedeAvanzarFase3' => $progreso['documentacionListo'],
@@ -99,10 +103,17 @@ final class ObtenerRequerimientosExpedienteUseCase
     /**
      * @return array<string, mixed>
      */
+    /**
+     * @param array<string, list<\App\Domain\Entity\ExpedienteDocumentoArchivo>> $archivosPorEntregadoId
+     *
+     * @return array<string, mixed>
+     */
     private function serializarDocumento(
         \App\Domain\Entity\ExpedienteDocumentoRequerido $doc,
         ?ExpedienteDocumentoEntregado $entrega,
         array $archivosPorEntregadoId,
+        ?string $servicioId,
+        ?string $tramiteId,
     ): array {
         $archivos = [];
 
@@ -116,6 +127,8 @@ final class ObtenerRequerimientosExpedienteUseCase
             }
         }
 
+        $clasificacion = $this->checklistClasificador->clasificar($doc, $servicioId, $tramiteId);
+
         return array_merge([
             'id' => $doc->id()->value(),
             'nombre' => $doc->nombre(),
@@ -126,6 +139,6 @@ final class ObtenerRequerimientosExpedienteUseCase
             'orden' => $doc->orden(),
             'origen' => $doc->origen()->value,
             'origenLabel' => $doc->origen()->label(),
-        ], $this->documentoFlags->flags($doc, $entrega, $archivos));
+        ], $clasificacion, $this->documentoFlags->flags($doc, $entrega, $archivos));
     }
 }

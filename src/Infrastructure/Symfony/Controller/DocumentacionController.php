@@ -13,6 +13,7 @@ use App\Application\UseCase\AvanzarTramitacionUseCase;
 use App\Application\UseCase\DerivarDocumentoRequerimientoAlClienteUseCase;
 use App\Application\UseCase\DevolverDocumentoRequerimientosUseCase;
 use App\Application\UseCase\ObtenerRequerimientosExpedienteUseCase;
+use App\Application\UseCase\QuitarDocumentoDocumentacionUseCase;
 use App\Application\UseCase\SubirDocumentoRequerimientosAbogadoUseCase;
 use App\Application\UseCase\ValidarDocumentoRequerimientosUseCase;
 use App\Domain\Repository\ExpedienteDocumentoRepositoryInterface;
@@ -35,6 +36,7 @@ final class DocumentacionController extends AbstractController
         private ObtenerRequerimientosExpedienteUseCase $obtenerRequerimientos,
         private AgregarDocumentoRequerimientosUseCase $agregarDocumento,
         private ActivarDocumentoDocumentacionUseCase $activarDocumento,
+        private QuitarDocumentoDocumentacionUseCase $quitarDocumento,
         private ValidarDocumentoRequerimientosUseCase $validarDocumento,
         private DevolverDocumentoRequerimientosUseCase $devolverDocumento,
         private AsignarDocumentoRequerimientoAlAbogadoUseCase $asignarDocumentoAbogado,
@@ -96,6 +98,18 @@ final class DocumentacionController extends AbstractController
                 'id' => $docId,
                 'documentacion' => ($this->obtenerRequerimientos)($id),
             ], Response::HTTP_CREATED);
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['message' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
+        }
+    }
+
+    #[Route(path: '/documentos/{docId}', name: 'quitar_documento', methods: ['DELETE'])]
+    public function quitarDocumento(string $id, string $docId): JsonResponse
+    {
+        try {
+            ($this->quitarDocumento)($id, $docId);
+
+            return new JsonResponse(($this->obtenerRequerimientos)($id));
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['message' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }

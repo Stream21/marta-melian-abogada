@@ -6,6 +6,7 @@ namespace App\Tests\Application\UseCase;
 
 use App\Application\Service\RequerimientosDuplicadosService;
 use App\Application\UseCase\ActivarDocumentoDocumentacionUseCase;
+use App\Domain\Entity\EstadoExpediente;
 use App\Domain\Entity\Expediente;
 use App\Domain\Entity\ExpedienteDocumentoRequerido;
 use App\Domain\Entity\FaseDocumentoTramite;
@@ -17,6 +18,7 @@ use App\Domain\Repository\ExpedienteDocumentoRequeridoRepositoryInterface;
 use App\Domain\Repository\ExpedienteRepositoryInterface;
 use App\Domain\Repository\ServicioDocumentoRequeridoRepositoryInterface;
 use App\Domain\Repository\TramiteDocumentoRequeridoRepositoryInterface;
+use App\Domain\ValueObject\ExpedienteDocumentoRequeridoId;
 use App\Domain\ValueObject\ExpedienteId;
 use App\Domain\ValueObject\ServicioDocumentoRequeridoId;
 use App\Domain\ValueObject\ServicioId;
@@ -24,23 +26,28 @@ use PHPUnit\Framework\TestCase;
 
 final class ActivarDocumentoDocumentacionUseCaseTest extends TestCase
 {
-    public function testActivaDocumentoDeCartaDesdeServicio(): void
+    public function testActivaDocumentoDisponibleDesdeServicio(): void
     {
         $expedienteId = new ExpedienteId('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
         $servicioId = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
         $plantillaId = new ServicioDocumentoRequeridoId('cccccccccccccccccccccccccccccccc');
 
-        $expediente = $this->createMock(Expediente::class);
-        $expediente->method('faseNegocio')->willReturn(FaseNegocioExpediente::Documentacion);
-        $expediente->method('servicioId')->willReturn($servicioId);
-        $expediente->method('tramiteId')->willReturn(null);
+        $expediente = new Expediente(
+            $expedienteId,
+            'EXP-TEST',
+            'Test',
+            EstadoExpediente::Abierto,
+            new \DateTimeImmutable('2026-01-01'),
+            servicioId: $servicioId,
+            faseNegocio: FaseNegocioExpediente::Documentacion,
+        );
 
         $plantilla = new ServicioDocumentoRequerido(
             $plantillaId,
             new ServicioId($servicioId),
             FaseDocumentoTramite::DocumentosCliente,
             'Certificado de empadronamiento',
-            'Carta',
+            'Disponible',
             false,
             TipoDocumentoRequerido::Individual,
             1,
@@ -97,13 +104,18 @@ final class ActivarDocumentoDocumentacionUseCaseTest extends TestCase
         $plantillaId = new ServicioDocumentoRequeridoId('cccccccccccccccccccccccccccccccc');
         $existenteId = 'dddddddddddddddddddddddddddddddd';
 
-        $expediente = $this->createMock(Expediente::class);
-        $expediente->method('faseNegocio')->willReturn(FaseNegocioExpediente::Documentacion);
-        $expediente->method('servicioId')->willReturn($servicioId);
-        $expediente->method('tramiteId')->willReturn(null);
+        $expediente = new Expediente(
+            $expedienteId,
+            'EXP-TEST',
+            'Test',
+            EstadoExpediente::Abierto,
+            new \DateTimeImmutable('2026-01-01'),
+            servicioId: $servicioId,
+            faseNegocio: FaseNegocioExpediente::Documentacion,
+        );
 
         $existente = new ExpedienteDocumentoRequerido(
-            new \App\Domain\ValueObject\ExpedienteDocumentoRequeridoId($existenteId),
+            new ExpedienteDocumentoRequeridoId($existenteId),
             $expedienteId,
             'Certificado',
             '',

@@ -116,11 +116,11 @@
 - **Alternativas:** Generalizar ya el modelo de trámites genéricos.
 - **Consecuencias:** Fase 5 bloqueada; copy Mercurio aceptable en v1.
 
-## ADR-012 — Documentos: carta + activación (sin opcionales)
+## ADR-012 — Documentos: disponibles + solicitud (sin opcionales)
 
 - **Estado:** aceptada
 - **Fecha:** 2026-12-06
 - **Contexto:** La plantilla acumulaba muchos documentos «opcionales» que ensuciaban el checklist y la completitud.
-- **Decisión:** En plantilla, `activo_por_defecto` (ex-`obligatorio`). Baseline nace activo en el expediente; el resto queda en la **carta** y la abogada lo **activa** a demanda. Todo documento del checklist bloquea el avance a tramitación.
-- **Alternativas:** Mantener opcional no bloqueante; activar todo a demanda sin baseline.
-- **Consecuencias:** `GET .../documentacion` expone `cartaDisponible`; `POST .../documentos/activar`; reconciliación no reinyecta la carta; Mercurio no cambia.
+- **Decisión:** En plantilla, `activo_por_defecto` (ex-`obligatorio`). Baseline nace activo en el expediente (**obligatorio**, inamovible). El resto queda en **documentos disponibles** y la abogada lo **solicita** a demanda. Todo documento del checklist bloquea el avance a tramitación. Se puede **dejar de solicitar** / **eliminar** (añadidos) borrando del checklist; si hay adjuntos, se eliminan tras confirmación en UI.
+- **Alternativas:** Mantener opcional no bloqueante; activar todo a demanda sin baseline; soft-flag sin borrar.
+- **Consecuencias:** `GET .../documentacion` expone `documentosDisponibles` + flags `puedeQuitar`/`quitarAccion`; `POST .../documentos/activar`; `DELETE .../documentos/{id}`; reconciliación no reinyecta disponibles; Mercurio no cambia.

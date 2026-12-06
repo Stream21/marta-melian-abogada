@@ -4,7 +4,7 @@ import { useMercureContratacion } from '@/hooks/useMercureContratacion';
 import {
   api,
   openAuthenticatedDocument,
-  type CartaDocumentoDisponible,
+  type DocumentoDisponibleDocumentacion,
   type DocumentacionDocumentoResponse,
 } from '@/api/client';
 import { Badge } from '@/components/ui/badge';
@@ -21,11 +21,35 @@ import { DocumentacionDerivarClienteModal } from './DocumentacionDerivarClienteM
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { CheckCircle2, Clock, FileText, RotateCcw, UserRound, XCircle } from 'lucide-react';
+
+function checklistBadgeVariant(origen?: DocumentacionDocumentoResponse['checklistOrigen']) {
+  switch (origen) {
+    case 'obligatorio':
+      return 'default' as const;
+    case 'solicitado':
+      return 'secondary' as const;
+    case 'anadido':
+      return 'outline' as const;
+    default:
+      return 'outline' as const;
+  }
+}
+
+function mensajeConfirmacionQuitar(doc: DocumentacionDocumentoResponse): string {
+  const accion =
+    doc.quitarAccion === 'eliminar' ? 'eliminar este documento añadido' : 'dejar de solicitar este documento';
+  if (doc.tieneArchivo) {
+    return `Va a ${accion}. Hay archivos adjuntos: se eliminarán del expediente y no se podrán recuperar. ¿Continuar?`;
+  }
+  return `Va a ${accion}. Volverá a la lista de documentos disponibles si procede de la plantilla. ¿Continuar?`;
+}
 
 interface DocumentacionGestionPanelProps {
   expedienteId: string;
@@ -103,6 +127,7 @@ export function DocumentacionGestionPanel({
   const [reemplazandoDocId, setReemplazandoDocId] = useState<string | null>(null);
   const [confirmacionSubidaId, setConfirmacionSubidaId] = useState<string | null>(null);
   const [derivarDoc, setDerivarDoc] = useState<DocumentacionDocumentoResponse | null>(null);
+  const [quitarDoc, setQuitarDoc] = useState<DocumentacionDocumentoResponse | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['documentacion-fase', expedienteId],
@@ -110,8 +135,11 @@ export function DocumentacionGestionPanel({
     refetchInterval: 8000,
   });
 
-  const activarCartaMutation = useMutation({
-    mutationFn: (item: CartaDocumentoDisponible) =>
+  const documentosDisponibles =
+    data?.documentosDisponibles ?? data?.cartaDisponible ?? [];
+
+  const solicitarDocumentoMutation = useMutation({
+    mutationFn: (item: DocumentoDisponibleDocumentacion) =>
       api.activarDocumentoDocumentacion(expedienteId, {
         servicioDocumentoRequeridoId: item.servicioDocumentoRequeridoId,
         tramiteDocumentoRequeridoId: item.tramiteDocumentoRequeridoId,
@@ -119,6 +147,15 @@ export function DocumentacionGestionPanel({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['documentacion-fase', expedienteId] });
       void queryClient.invalidateQueries({ queryKey: ['expedientes'] });
+    },
+  });
+
+  const quitarDocumentoMutation = useMutation({
+    mutationFn: (docId: string) => api.quitarDocumentoDocumentacion(expedienteId, docId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['documentacion-fase', expedienteId] });
+      void queryClient.invalidateQueries({ queryKey: ['expedientes'] });
+      setQuitarDoc(null);
     },
   });
 
@@ -249,8 +286,9 @@ export function DocumentacionGestionPanel({
               Fase 2 · Documentación
             </h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Valide el checklist activo o adjunte archivos usted. Active documentos adicionales desde la
-              carta del servicio/trámite. Cada archivo subido se guarda como PDF independiente.
+              Valide el checklist o adjunte archivos. Puede solicitar documentos adicionales de la
+              plantilla del servicio/trámite, o añadir uno nuevo. Cada archivo subido se guarda como PDF
+              independiente.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -268,11 +306,12 @@ export function DocumentacionGestionPanel({
 
         <ActiveDocumentUploadsPanel uploads={activeUploads} className="mb-4" />
 
-        <h3 className="mb-2 text-sm font-semibold text-foreground">Checklist activo</h3>
+        <h3 className="mb-2 text-sm font-semibold text-foreground">Documentos solicitados</h3>
         <div className="grid gap-3">
           {data.documentos.length === 0 ? (
             <p className="text-sm text-muted-foreground italic py-4 text-center">
-              No hay documentos activos. Active alguno desde la carta o añada uno manualmente.
+              No hay documentos en el checklist. Solicite alguno de los disponibles o añada uno
+              manualmente.
             </p>
           ) : (
             data.documentos.map((doc) => {
@@ -305,6 +344,11 @@ export function DocumentacionGestionPanel({
                       <div className="flex flex-wrap items-center gap-2">
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <span className="font-medium">{doc.nombre}</span>
+                        {doc.checklistOrigenLabel && (
+                          <Badge variant={checklistBadgeVariant(doc.checklistOrigen)}>
+                            {doc.checklistOrigenLabel}
+                          </Badge>
+                        )}
                         <Badge variant="outline">{doc.origenLabel}</Badge>
                         <Badge variant={estadoBadgeVariant(doc.estado)}>{doc.estadoLabel}</Badge>
                       </div>
@@ -343,6 +387,17 @@ export function DocumentacionGestionPanel({
                     </div>
 
                     <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:flex-col lg:items-stretch">
+                      {doc.puedeQuitar && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="min-w-[120px] text-destructive hover:bg-destructive/5 hover:text-destructive"
+                          disabled={quitarDocumentoMutation.isPending}
+                          onClick={() => setQuitarDoc(doc)}
+                        >
+                          {doc.quitarAccion === 'eliminar' ? 'Eliminar' : 'Dejar de solicitar'}
+                        </Button>
+                      )}
                       {doc.puedeTomarAbogado && (
                         <Button
                           variant="outline"
@@ -510,17 +565,17 @@ export function DocumentacionGestionPanel({
           )}
         </div>
 
-        {(data.cartaDisponible?.length ?? 0) > 0 && (
+        {documentosDisponibles.length > 0 && (
           <div className="mt-8 space-y-3 border-t border-border pt-6">
             <div>
-              <h3 className="text-sm font-semibold text-foreground">Carta del servicio / trámite</h3>
+              <h3 className="text-sm font-semibold text-foreground">Documentos disponibles</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Documentos disponibles para activar en este expediente. Al activarlos pasan al checklist
-                y deben validarse para avanzar.
+                Plantilla del servicio/trámite aún no solicitada en este expediente. Al solicitarlos
+                pasan al checklist y deben validarse para avanzar.
               </p>
             </div>
             <div className="grid gap-3">
-              {data.cartaDisponible?.map((item) => {
+              {documentosDisponibles.map((item) => {
                 const key =
                   item.servicioDocumentoRequeridoId ??
                   item.tramiteDocumentoRequeridoId ??
@@ -534,7 +589,7 @@ export function DocumentacionGestionPanel({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{item.nombre}</span>
                         <Badge variant="secondary">{item.origenLabel}</Badge>
-                        <Badge variant="outline">Carta</Badge>
+                        <Badge variant="outline">Disponible</Badge>
                       </div>
                       {item.descripcion && (
                         <p className="text-sm text-muted-foreground">{item.descripcion}</p>
@@ -543,25 +598,57 @@ export function DocumentacionGestionPanel({
                     <Button
                       size="sm"
                       className="shrink-0"
-                      disabled={activarCartaMutation.isPending}
-                      onClick={() => activarCartaMutation.mutate(item)}
+                      disabled={solicitarDocumentoMutation.isPending}
+                      onClick={() => solicitarDocumentoMutation.mutate(item)}
                     >
-                      Activar
+                      Solicitar
                     </Button>
                   </div>
                 );
               })}
             </div>
-            {activarCartaMutation.error && (
+            {solicitarDocumentoMutation.error && (
               <p className="text-sm text-destructive">
-                {activarCartaMutation.error instanceof Error
-                  ? activarCartaMutation.error.message
-                  : 'No se pudo activar el documento.'}
+                {solicitarDocumentoMutation.error instanceof Error
+                  ? solicitarDocumentoMutation.error.message
+                  : 'No se pudo solicitar el documento.'}
               </p>
             )}
           </div>
         )}
       </div>
+
+      <Dialog open={quitarDoc !== null} onOpenChange={(open) => !open && setQuitarDoc(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {quitarDoc?.quitarAccion === 'eliminar' ? 'Eliminar documento' : 'Dejar de solicitar'}
+            </DialogTitle>
+            <DialogDescription>
+              {quitarDoc ? mensajeConfirmacionQuitar(quitarDoc) : null}
+            </DialogDescription>
+          </DialogHeader>
+          {quitarDocumentoMutation.error && (
+            <p className="text-sm text-destructive">
+              {quitarDocumentoMutation.error instanceof Error
+                ? quitarDocumentoMutation.error.message
+                : 'No se pudo quitar el documento.'}
+            </p>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setQuitarDoc(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={quitarDocumentoMutation.isPending || !quitarDoc}
+              onClick={() => quitarDoc && quitarDocumentoMutation.mutate(quitarDoc.id)}
+            >
+              {quitarDoc?.quitarAccion === 'eliminar' ? 'Eliminar' : 'Dejar de solicitar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <DocumentacionDerivarClienteModal
         doc={derivarDoc}

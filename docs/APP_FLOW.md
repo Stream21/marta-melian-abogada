@@ -21,7 +21,7 @@
 3. `/expedientes/nuevo` — elige/crea cliente, trámite/servicio, honorarios, método/plan de pago, canales aviso → crea expediente + envía enlace portal.
 4. `/expedientes/{id}` pestaña **Contratación** — revisa identidad/firmas/pago; valida o devuelve paso con nota/motivos.
 5. **Cobro confirmado → sync Holded** (contacto + factura + registro pago) desde facturación del expediente / cobro manual o webhook Stripe.
-6. Avanza a **Documentación** — checklist activo (baseline de plantilla) + **carta** para activar docs a demanda; valida/devuelve/asigna; avanza a tramitación cuando todo el checklist está validado.
+6. Avanza a **Documentación** — checklist (baseline obligatorio + solicitados) + **documentos disponibles** para solicitar a demanda; valida/devuelve/asigna; puede dejar de solicitar/eliminar no obligatorios; avanza a tramitación cuando todo el checklist está validado.
 7. **Tramitación** — presenta, seguimiento Mercurio, crea requerimientos; cliente actúa en portal; presenta respuesta; avanza a resolución.
 8. **Resolución** — registra outcome / notificación final; archiva o deja cerrado según estado.
 9. Paralelo: `/facturacion`, `/gastos`, config `/config/*`, búsqueda global → ficha cliente/expediente.
@@ -37,8 +37,8 @@
 | Cancelar expediente | `POST .../cancelar` → fases en solo lectura hasta reabrir |
 | Reabrir | `POST .../reabrir` → vuelve operativo |
 | Holded caído | Cobro local puede quedar; sync pendiente (ver TRD) |
-| Sin docs activos | Empty en checklist — activar desde la carta o añadir manual / revisar plantilla (`activo por defecto`) |
-| Doc situacional | Activar desde la carta del servicio/trámite en la fase Documentación |
+| Sin docs activos | Empty en checklist — solicitar desde disponibles o añadir manual / revisar plantilla (`activo por defecto`) |
+| Doc situacional | Solicitar desde documentos disponibles del servicio/trámite; dejar de solicitar si fue error (borra adjuntos tras aviso) |
 
 ---
 

@@ -1617,6 +1617,15 @@ export const api = {
       { method: 'POST', body: JSON.stringify(body) },
     ),
 
+  quitarDocumentoDocumentacion: (expedienteId: string, docId: string) =>
+    request<DocumentacionResponse>(
+      '/api/expedientes/' +
+        encodeURIComponent(expedienteId) +
+        '/documentacion/documentos/' +
+        encodeURIComponent(docId),
+      { method: 'DELETE' },
+    ),
+
   validarDocumentoDocumentacion: (expedienteId: string, docId: string) =>
     request<DocumentacionResponse>(
       '/api/expedientes/' +
@@ -2556,6 +2565,10 @@ export interface DocumentacionDocumentoResponse {
   orden: number;
   origen: string;
   origenLabel: string;
+  checklistOrigen?: 'obligatorio' | 'solicitado' | 'anadido';
+  checklistOrigenLabel?: string;
+  puedeQuitar?: boolean;
+  quitarAccion?: 'dejar_de_solicitar' | 'eliminar' | null;
   estado: string;
   estadoLabel: string;
   entregadoAt: string | null;
@@ -2640,7 +2653,7 @@ export interface DocumentacionProgresoResponse {
   documentacionListo: boolean;
 }
 
-export interface CartaDocumentoDisponible {
+export interface DocumentoDisponibleDocumentacion {
   servicioDocumentoRequeridoId: string | null;
   tramiteDocumentoRequeridoId: string | null;
   origen: string;
@@ -2652,6 +2665,9 @@ export interface CartaDocumentoDisponible {
   orden: number;
 }
 
+/** @deprecated Use DocumentoDisponibleDocumentacion */
+export type CartaDocumentoDisponible = DocumentoDisponibleDocumentacion;
+
 export interface DocumentacionResponse {
   expedienteId: string;
   numero: string;
@@ -2660,7 +2676,9 @@ export interface DocumentacionResponse {
   estadoFaseLabel: string;
   accessUrl: string | null;
   documentos: DocumentacionDocumentoResponse[];
-  cartaDisponible?: CartaDocumentoDisponible[];
+  documentosDisponibles?: DocumentoDisponibleDocumentacion[];
+  /** @deprecated Use documentosDisponibles */
+  cartaDisponible?: DocumentoDisponibleDocumentacion[];
   escritos: DocumentacionEscritoResponse[];
   progreso: DocumentacionProgresoResponse;
   puedeAvanzarFase3: boolean;
