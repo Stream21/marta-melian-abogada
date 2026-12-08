@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\UseCase;
 
 use App\Application\Port\ContratacionRealtimePort;
+use App\Application\Service\AssertExpedienteOperativo;
 use App\Application\Service\FechaVencimientoFaseParser;
 use App\Application\Service\NotificarCambioFaseClienteService;
 use App\Domain\Entity\ActorHitoExpediente;
@@ -25,6 +26,7 @@ final class AvanzarDocumentacionUseCase
         private ContratacionRealtimePort $realtime,
         private FechaVencimientoFaseParser $fechaVencimientoParser,
         private NotificarCambioFaseClienteService $notificarCambioFase,
+        private AssertExpedienteOperativo $assertOperativo,
     ) {
     }
 
@@ -35,6 +37,7 @@ final class AvanzarDocumentacionUseCase
         if (null === $expediente) {
             throw new \InvalidArgumentException('Expediente no encontrado.');
         }
+        ($this->assertOperativo)($expediente);
 
         if (FaseNegocioExpediente::Contratacion !== $expediente->faseNegocio()) {
             throw new \InvalidArgumentException('El expediente no está en fase de contratación.');

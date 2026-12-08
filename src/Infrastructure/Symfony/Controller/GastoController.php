@@ -154,12 +154,13 @@ final class GastoController extends AbstractController
             return new Response('', Response::HTTP_NOT_FOUND);
         }
 
-        $absolute = $this->fileStorage->getAbsolutePath($gasto->facturaPdfPath());
-        if (!is_file($absolute)) {
+        try {
+            $content = $this->fileStorage->readRelativePath($gasto->facturaPdfPath());
+        } catch (\InvalidArgumentException) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
 
-        return new BinaryFileResponse($absolute, 200, [
+        return new Response($content, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="factura-gasto.pdf"',
         ]);

@@ -1,6 +1,8 @@
 parameters:
     # Fallback si HOLDED_ENV_PREFIX no está definida (default:: solo devolvía null).
     holded_env_prefix_default: ''
+    document_encryption_key_default: ''
+    search_index_key_default: ''
 
 services:
     _defaults:
@@ -44,11 +46,13 @@ services:
     App\Domain\Repository\ExpedienteRecordatorioFuturoRepositoryInterface: '@App\Infrastructure\Persistence\Doctrine\Repository\ExpedienteRecordatorioFuturoRepository'
     App\Domain\Repository\ExpedienteNotaRepositoryInterface: '@App\Infrastructure\Persistence\Doctrine\Repository\ExpedienteNotaRepository'
     App\Domain\Repository\NotificacionVencimientoEnviadaRepositoryInterface: '@App\Infrastructure\Persistence\Doctrine\Repository\NotificacionVencimientoEnviadaRepository'
+    App\Domain\Repository\DocumentAccessLogRepositoryInterface: '@App\Infrastructure\Persistence\Doctrine\Repository\DocumentAccessLogRepository'
     App\Application\Port\DespachoFileStoragePort: '@App\Infrastructure\Storage\DespachoFileStorage'
     App\Application\Port\HoldedPort: '@App\Infrastructure\ApiClient\HoldedService'
     App\Application\Port\StripePort: '@App\Infrastructure\ApiClient\StripeService'
     App\Application\Port\TwilioPort: '@App\Infrastructure\ApiClient\TwilioService'
     App\Application\Port\EmailPort: '@App\Infrastructure\Notification\SymfonyMailerEmailService'
+    App\Application\Port\CryptoPort: '@App\Infrastructure\Crypto\SodiumEnvelopeCrypto'
     App\Application\Port\ExpedienteFileStoragePort: '@App\Infrastructure\Storage\ExpedienteFileStorage'
     App\Application\Port\GastoFileStoragePort: '@App\Infrastructure\Storage\GastoFileStorage'
     App\Application\Port\DocumentToPdfConverterPort: '@App\Infrastructure\Document\ImagickDocumentToPdfConverter'
@@ -67,6 +71,23 @@ services:
     App\Application\UseCase\BusquedaGlobalUseCase:
         arguments:
             $providers: !tagged_iterator app.search_provider
+
+    App\Infrastructure\Crypto\SodiumEnvelopeCrypto:
+        arguments:
+            $documentEncryptionKeyBase64: '%env(default:document_encryption_key_default:DOCUMENT_ENCRYPTION_KEY)%'
+            $keyVersion: 1
+
+    App\Application\Service\TokenLookupHasher:
+        arguments:
+            $searchIndexKeyBase64: '%env(default:search_index_key_default:SEARCH_INDEX_KEY)%'
+
+    App\Infrastructure\Security\SimpleRateLimiter:
+        arguments:
+            $storageDir: '%kernel.project_dir%/var/rate_limit'
+
+    App\Infrastructure\Symfony\Command\MigrateEncryptedFilesCommand:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
 
     App\Infrastructure\Storage\ClienteFileStorage:
         arguments:
@@ -145,6 +166,10 @@ services:
         arguments:
             $frontendSuccessUrl: '%env(FRONTEND_SUCCESS_URL)%'
             $frontendCancelUrl: '%env(FRONTEND_CANCEL_URL)%'
+
+    App\Application\UseCase\RegenerarAccessTokenExpedienteUseCase:
+        arguments:
+            $frontendBaseUrl: '%env(FRONTEND_BASE_URL)%'
 
     App\Application\Service\NotificarAltaExpedienteService:
         arguments:

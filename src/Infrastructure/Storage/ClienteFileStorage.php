@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Infrastructure\Storage;
 
 use App\Application\Port\ClienteFileStoragePort;
+use App\Application\Port\CryptoPort;
 use App\Domain\ValueObject\ClienteId;
 
 final class ClienteFileStorage implements ClienteFileStoragePort
 {
     public function __construct(
         private string $projectDir,
+        private CryptoPort $crypto,
     ) {
     }
 
@@ -27,11 +29,21 @@ final class ClienteFileStorage implements ClienteFileStoragePort
         $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename) ?? 'documento.jpg';
         $path = $folder . $safeName;
 
-        if (false === file_put_contents($path, $content)) {
+        if (false === file_put_contents($path, $this->crypto->encrypt($content))) {
             throw new \RuntimeException('No se pudo guardar el documento de identidad en el servidor.');
         }
 
         return 'var/clientes/' . $clienteId->value() . '/documento-identidad/' . $safeName;
+    }
+
+    public function readRelativePath(string $relativePath): string
+    {
+        $absolute = $this->resolveAbsolutePath($relativePath);
+        if (!is_file($absolute)) {
+            throw new \InvalidArgumentException('Archivo no encontrado.');
+        }
+
+        return $this->crypto->decrypt((string) file_get_contents($absolute));
     }
 
     public function resolveAbsolutePath(string $relativePath): string
@@ -48,7 +60,7 @@ final class ClienteFileStorage implements ClienteFileStoragePort
         if (!is_dir($folder) && !@mkdir($folder, 0775, true) && !is_dir($folder)) {
             throw new \RuntimeException(
                 'No se pudo crear el directorio de documentos del cliente (var/clientes). '
-                . 'Reinicie el contenedor php o ejecute: docker-compose exec -u root php '
+                . 'Reinicie el contenedor php o ejecute: docker compose exec -u root php '
                 . 'mkdir -p /app/var/clientes && chown -R www-data:www-data /app/var/clientes',
             );
         }

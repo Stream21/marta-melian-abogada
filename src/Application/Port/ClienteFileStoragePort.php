@@ -12,5 +12,7 @@ interface ClienteFileStoragePort
 
     public function saveDocumentoIdentidad(ClienteId $clienteId, string $filename, string $content): string;
 
+    public function readRelativePath(string $relativePath): string;
+
     public function resolveAbsolutePath(string $relativePath): string;
 }

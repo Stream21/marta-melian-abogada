@@ -24,19 +24,22 @@ class ClienteOrm
     #[ORM\Column(type: Types::STRING, length: 50, options: ['default' => ''])]
     private string $tipoDocumento = '';
 
-    #[ORM\Column(type: Types::STRING, length: 50, options: ['default' => ''])]
+    #[ORM\Column(type: Types::STRING, length: 512, options: ['default' => ''])]
     private string $numDocumento = '';
+
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    private ?string $numDocumentoHmac = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $fechaNacimiento = null;
 
-    #[ORM\Column(type: Types::STRING, length: 255, options: ['default' => ''])]
+    #[ORM\Column(type: Types::STRING, length: 1024, options: ['default' => ''])]
     private string $lugarNacimiento = '';
 
     #[ORM\Column(type: Types::STRING, length: 50, options: ['default' => ''])]
     private string $estadoCivil = '';
 
-    #[ORM\Column(type: Types::STRING, length: 500, options: ['default' => ''])]
+    #[ORM\Column(type: Types::TEXT, options: ['default' => ''])]
     private string $domicilio = '';
 
     #[ORM\Column(type: Types::STRING, length: 20, options: ['default' => ''])]
@@ -48,17 +51,29 @@ class ClienteOrm
     #[ORM\Column(type: Types::STRING, length: 100, options: ['default' => ''])]
     private string $provincia = '';
 
-    #[ORM\Column(type: Types::STRING, length: 255, options: ['default' => ''])]
+    #[ORM\Column(type: Types::STRING, length: 1024, options: ['default' => ''])]
     private string $nombrePadre = '';
 
-    #[ORM\Column(type: Types::STRING, length: 255, options: ['default' => ''])]
+    #[ORM\Column(type: Types::STRING, length: 1024, options: ['default' => ''])]
     private string $nombreMadre = '';
 
-    #[ORM\Column(type: Types::STRING, length: 50, nullable: true)]
+    #[ORM\Column(type: Types::STRING, length: 512, nullable: true)]
     private ?string $telefono = null;
 
-    #[ORM\Column(type: Types::STRING, length: 255, options: ['default' => ''])]
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    private ?string $telefonoHmac = null;
+
+    #[ORM\Column(type: Types::STRING, length: 1024, options: ['default' => ''])]
     private string $email = '';
+
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    private ?string $emailHmac = null;
+
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $piiEncrypted = false;
+
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $retencionLegal = false;
 
     #[ORM\Column(type: Types::STRING, length: 2, options: ['default' => 'ES'])]
     private string $countryCode = 'ES';
@@ -361,5 +376,55 @@ class ClienteOrm
     public function setDocumentoIdentidadEscaneadoAt(?\DateTimeImmutable $documentoIdentidadEscaneadoAt): void
     {
         $this->documentoIdentidadEscaneadoAt = $documentoIdentidadEscaneadoAt;
+    }
+
+    public function getNumDocumentoHmac(): ?string
+    {
+        return $this->numDocumentoHmac;
+    }
+
+    public function setNumDocumentoHmac(?string $numDocumentoHmac): void
+    {
+        $this->numDocumentoHmac = $numDocumentoHmac;
+    }
+
+    public function getTelefonoHmac(): ?string
+    {
+        return $this->telefonoHmac;
+    }
+
+    public function setTelefonoHmac(?string $telefonoHmac): void
+    {
+        $this->telefonoHmac = $telefonoHmac;
+    }
+
+    public function getEmailHmac(): ?string
+    {
+        return $this->emailHmac;
+    }
+
+    public function setEmailHmac(?string $emailHmac): void
+    {
+        $this->emailHmac = $emailHmac;
+    }
+
+    public function isPiiEncrypted(): bool
+    {
+        return $this->piiEncrypted;
+    }
+
+    public function setPiiEncrypted(bool $piiEncrypted): void
+    {
+        $this->piiEncrypted = $piiEncrypted;
+    }
+
+    public function isRetencionLegal(): bool
+    {
+        return $this->retencionLegal;
+    }
+
+    public function setRetencionLegal(bool $retencionLegal): void
+    {
+        $this->retencionLegal = $retencionLegal;
     }
 }

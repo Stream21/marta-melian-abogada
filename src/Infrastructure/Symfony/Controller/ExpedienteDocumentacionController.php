@@ -6,6 +6,7 @@ namespace App\Infrastructure\Symfony\Controller;
 
 use App\Application\Port\ClienteFileStoragePort;
 use App\Application\Port\ExpedienteFileStoragePort;
+use App\Application\Service\DocumentAccessAuditor;
 use App\Application\UseCase\DescargarZipDocumentacionExpedienteUseCase;
 use App\Application\UseCase\ListarDocumentacionExpedienteUseCase;
 use App\Domain\Repository\ClienteRepositoryInterface;
@@ -37,6 +38,7 @@ final class ExpedienteDocumentacionController extends AbstractController
         private ExpedienteFileStoragePort $fileStorage,
         private ClienteFileStoragePort $clienteFileStorage,
         private UploadedFileMimeDetector $mimeDetector,
+        private DocumentAccessAuditor $documentAccessAuditor,
     ) {
     }
 
@@ -96,16 +98,26 @@ final class ExpedienteDocumentacionController extends AbstractController
             return new JsonResponse(['message' => 'Imagen no encontrada.'], Response::HTTP_NOT_FOUND);
         }
 
-        $absolute = $this->clienteFileStorage->resolveAbsolutePath($relative);
-        if (!is_file($absolute)) {
+        try {
+            $content = $this->clienteFileStorage->readRelativePath($relative);
+        } catch (\InvalidArgumentException) {
             return new JsonResponse(['message' => 'Archivo no disponible.'], Response::HTTP_NOT_FOUND);
         }
 
-        $response = new BinaryFileResponse($absolute);
-        $response->headers->set('Content-Type', $this->mimeDetector->detectFromPath($absolute));
-        $response->headers->set('Content-Disposition', 'inline; filename="documento-identidad-' . $lado . '.jpg"');
+        $user = $this->getUser();
+        $this->documentAccessAuditor->log(
+            'staff',
+            null !== $user && method_exists($user, 'getId') ? (string) $user->getId() : null,
+            $id,
+            'documento_identidad',
+            $lado,
+            null,
+        );
 
-        return $response;
+        return new Response($content, 200, [
+            'Content-Type' => $this->mimeDetector->detectFromContent($content, pathinfo($relative, PATHINFO_EXTENSION)),
+            'Content-Disposition' => 'inline; filename="documento-identidad-' . $lado . '.jpg"',
+        ]);
     }
 
     #[Route(path: '/{docId}/archivo', name: 'archivo', methods: ['GET'])]

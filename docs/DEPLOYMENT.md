@@ -21,7 +21,7 @@ dev → git push (GitHub) → SSH VPS → git pull → bash scripts/deploy-stagi
 
 Atajo desde PC (tras push): `bash scripts/remote-deploy-staging.sh`
 
-`deploy-staging.sh` hace: `npm ci` + build frontend · build php · up servicios · `composer install` · JWT si faltan · migraciones · `cache:clear --env=prod`. **No toca** `.env` del servidor.
+`deploy-staging.sh` hace: comprobar claves cifrado · `npm ci` + build frontend · build php · up servicios · `composer install` · JWT si faltan · migraciones · `cache:clear --env=prod` · `app:crypto:migrate-files` · permisos `www-data` · health. **No toca** `.env` del servidor.
 
 | Tipo de cambio | Acción |
 |----------------|--------|
@@ -30,8 +30,31 @@ Atajo desde PC (tras push): `bash scripts/remote-deploy-staging.sh`
 | Migración | incluida en deploy |
 | Solo docs | no deploy |
 | `.env` servidor | editar a mano + reiniciar `php` (y mercure si cambia secret) |
+| Primera vez post-compliance | añadir `DOCUMENT_ENCRYPTION_KEY` + `SEARCH_INDEX_KEY` **antes** del deploy |
 
 Smoke: `curl -s https://app.martamelianguerraabogados.com/health` → `{"status":"ok",…}` · login · enlace portal si tocaste pagos.
+
+### Cómo desplegar desde el PC (WSL)
+
+```bash
+# 1. Código en GitHub
+git push origin main
+
+# 2. (Solo la primera vez tras ADR-013) claves en el VPS — NO en git
+ssh -i ~/.ssh/hetzner-bufete root@178.104.183.66
+cd /opt/bufete-app
+docker compose -f docker-compose.yml -f docker-compose.staging.yml exec -T php \
+  php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'   # dos veces
+nano .env   # DOCUMENT_ENCRYPTION_KEY=...  SEARCH_INDEX_KEY=...
+# Si tocaste .env con la app ya arriba: reinicia php para recargar env
+docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d php
+exit
+
+# 3. Pull + build + migrate + cifrar var/
+bash scripts/remote-deploy-staging.sh
+```
+
+Si el deploy falla por claves: el script sale con error y no sigue. Guarda las KEK aparte (backup cifrado); sin ellas los ficheros de `var/` no se recuperan.
 
 ## Variables de entorno (nombres, sin valores)
 
@@ -50,10 +73,14 @@ Smoke: `curl -s https://app.martamelianguerraabogados.com/health` → `{"status"
 `TWILIO_ACCOUNT_SID` · `TWILIO_AUTH_TOKEN` · `TWILIO_WHATSAPP_FROM` · `TWILIO_SMS_FROM`  
 `MAILER_DSN` · `MAILER_FROM` · `MAILER_FROM_NAME`
 
+### Cifrado / índices (obligatorio en prod desde compliance 2026-12)
+`DOCUMENT_ENCRYPTION_KEY` · `SEARCH_INDEX_KEY`  
+(32 bytes en base64 cada una; ver `.env.example` y [guides/PROD_HYGIENE_CHECKLIST.md](guides/PROD_HYGIENE_CHECKLIST.md))
+
 ### Dev only
 `NGROK_AUTHTOKEN` · `NGROK_API_URL` · `NGROK_FRONT_URL` · `NGROK_MERCURE_URL`
 
-Prod tipico: `APP_ENV=prod` · `APP_DEBUG=0` · URLs HTTPS del dominio · Holded v2 real (no mock) · Mailer no-Mailpit.
+Prod tipico: `APP_ENV=prod` · `APP_DEBUG=0` · URLs HTTPS del dominio · Holded v2 real (no mock) · Mailer no-Mailpit · claves cifrado definidas.
 
 ## Migraciones
 
@@ -75,7 +102,8 @@ Si falla: no forzar; inspeccionar SQL; restaurar backup si quedó a medias.
 | `.env` mal | restaurar backup del fichero (no está en git) |
 
 **Nunca** `git clean -fd` a ciegas en VPS (borra uploads).  
-Limpieza BD datos de prueba: [PENDIENTE] checklist formal — siempre backup primero (`scripts/deploy-and-purge-staging.sh` existe; revisar antes de usar).
+Limpieza BD datos de prueba: checklist formal en [guides/PROD_HYGIENE_CHECKLIST.md](guides/PROD_HYGIENE_CHECKLIST.md) — siempre backup primero (`scripts/deploy-and-purge-staging.sh` existe; revisar antes de usar).  
+Backup/restore (PG + `var/`): [guides/BACKUP_RESTORE.md](guides/BACKUP_RESTORE.md).
 
 ## Vigilancia
 
@@ -88,4 +116,4 @@ Limpieza BD datos de prueba: [PENDIENTE] checklist formal — siempre backup pri
 | Disco/storage permisos | `www-data` en `public/storage` y `var/*` (ver guía staging) |
 | Caddy/HTTPS | `systemctl status caddy` |
 
-Techo coste: €80–100/mes ([TRD](TRD.md)).
+Techo coste: €90–100/mes ([TRD](TRD.md); desglose y margen Stripe en [guides/COSTES_INFRAESTRUCTURA.md](guides/COSTES_INFRAESTRUCTURA.md)).

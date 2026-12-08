@@ -17,6 +17,7 @@ URL: https://app.martamelianguerraabogados.com
 - The VPS often has **no GitHub credentials** (`https://` remote → push fails). If so: commit + deploy on the VPS, then push from a machine with auth (laptop / `gh`).
 - Never overwrite `/opt/bufete-app/.env`.
 - Prefer `docker compose` v2 (`bash scripts/compose.sh` if unsure).
+- Prod `.env` must include non-empty `DOCUMENT_ENCRYPTION_KEY` and `SEARCH_INDEX_KEY` (deploy aborts otherwise). Generate with `php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'`.
 
 ## On the VPS (agent often already here)
 
@@ -25,9 +26,12 @@ cd /opt/bufete-app
 git status
 # Only if origin is reachable:
 git pull origin main
+# First time after crypto: ensure DOCUMENT_ENCRYPTION_KEY + SEARCH_INDEX_KEY in .env
 bash scripts/deploy-staging.sh
 curl -sS -o /dev/null -w '%{http_code}\n' https://app.martamelianguerraabogados.com/health
 ```
+
+`deploy-staging.sh` also runs `app:crypto:migrate-files` (idempotent encrypt of `var/`).
 
 If you committed on the VPS and could not push, tell the user the branch is ahead of `origin/main` and they must `git push` from an authenticated machine so other clones stay in sync.
 

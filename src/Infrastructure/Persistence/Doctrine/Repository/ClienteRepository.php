@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Persistence\Doctrine\Repository;
 
+use App\Application\Service\PiiCipher;
 use App\Application\Service\TelefonoNormalizer;
+use App\Application\Service\TokenLookupHasher;
 use App\Domain\Entity\Cliente;
 use App\Domain\Entity\ClienteHoldedEstado;
 use App\Domain\Entity\TipoEscaneoDocumentoIdentidad;
@@ -19,6 +21,8 @@ final class ClienteRepository implements ClienteRepositoryInterface
     public function __construct(
         private EntityManagerInterface $entityManager,
         private TelefonoNormalizer $telefonoNormalizer,
+        private PiiCipher $piiCipher,
+        private TokenLookupHasher $tokenLookupHasher,
     ) {
     }
 
@@ -74,8 +78,14 @@ final class ClienteRepository implements ClienteRepositoryInterface
             $this->spanishNationalFromE164($normalized),
         ], static fn (?string $v): bool => null !== $v && '' !== $v)));
 
+        $repo = $this->entityManager->getRepository(ClienteOrm::class);
         foreach ($candidates as $candidate) {
-            $orm = $this->entityManager->getRepository(ClienteOrm::class)->findOneBy(['telefono' => $candidate]);
+            $hmac = $this->tokenLookupHasher->hash($candidate);
+            $orm = $repo->findOneBy(['telefonoHmac' => $hmac]);
+            if ($orm instanceof ClienteOrm) {
+                return $this->ormToDomain($orm);
+            }
+            $orm = $repo->findOneBy(['telefono' => $candidate]);
             if ($orm instanceof ClienteOrm) {
                 return $this->ormToDomain($orm);
             }
@@ -103,7 +113,11 @@ final class ClienteRepository implements ClienteRepositoryInterface
             return null;
         }
 
-        $orm = $this->entityManager->getRepository(ClienteOrm::class)->findOneBy(['numDocumento' => $numDocumento]);
+        $repo = $this->entityManager->getRepository(ClienteOrm::class);
+        $orm = $repo->findOneBy(['numDocumentoHmac' => $this->tokenLookupHasher->hash($numDocumento)]);
+        if (!$orm instanceof ClienteOrm) {
+            $orm = $repo->findOneBy(['numDocumento' => $numDocumento]);
+        }
 
         return $orm instanceof ClienteOrm ? $this->ormToDomain($orm) : null;
     }
@@ -126,15 +140,21 @@ final class ClienteRepository implements ClienteRepositoryInterface
 
         $conditions = [
             'LOWER(c.nombre) LIKE :like',
+            'c.emailHmac = :emailHmac',
+            'c.numDocumentoHmac = :docHmac',
+            'c.telefonoHmac = :phoneHmacExact',
+            // Legacy plaintext rows (pre-cifrado):
             'LOWER(c.email) LIKE :like',
             'LOWER(c.numDocumento) LIKE :like',
             'LOWER(c.telefono) LIKE :like',
         ];
         if (null !== $normalizedPhone) {
             $conditions[] = 'c.telefono = :phone';
+            $conditions[] = 'c.telefonoHmac = :phoneHmac';
             $national = $this->spanishNationalFromE164($normalizedPhone);
             if (null !== $national) {
                 $conditions[] = 'c.telefono = :phoneNational';
+                $conditions[] = 'c.telefonoHmac = :phoneNationalHmac';
             }
         }
         if (null !== $phoneDigits && '' !== $phoneDigits && strlen($phoneDigits) >= 6) {
@@ -150,14 +170,19 @@ final class ClienteRepository implements ClienteRepositoryInterface
             ->from(ClienteOrm::class, 'c')
             ->where($qb->expr()->orX(...$conditions))
             ->setParameter('like', $like)
+            ->setParameter('emailHmac', $this->tokenLookupHasher->hash(mb_strtolower($trimmed)))
+            ->setParameter('docHmac', $this->tokenLookupHasher->hash(mb_strtoupper($trimmed)))
+            ->setParameter('phoneHmacExact', $this->tokenLookupHasher->hash($trimmed))
             ->orderBy('c.nombre', 'ASC')
             ->setMaxResults($limit);
 
         if (null !== $normalizedPhone) {
             $qb->setParameter('phone', $normalizedPhone);
+            $qb->setParameter('phoneHmac', $this->tokenLookupHasher->hash($normalizedPhone));
             $national = $this->spanishNationalFromE164($normalizedPhone);
             if (null !== $national) {
                 $qb->setParameter('phoneNational', $national);
+                $qb->setParameter('phoneNationalHmac', $this->tokenLookupHasher->hash($national));
             }
         }
         if (null !== $phoneDigits && '' !== $phoneDigits && strlen($phoneDigits) >= 6) {
@@ -194,24 +219,37 @@ final class ClienteRepository implements ClienteRepositoryInterface
         $this->entityManager->flush();
     }
 
+    public function hasRetencionLegal(ClienteId $id): bool
+    {
+        $orm = $this->entityManager->getRepository(ClienteOrm::class)->find($id->value());
+
+        return $orm instanceof ClienteOrm && $orm->isRetencionLegal();
+    }
+
     private function applyDomainToOrm(ClienteOrm $orm, Cliente $cliente, \DateTimeImmutable $now): void
     {
         $orm->setNombre($cliente->nombre());
         $orm->setNacionalidad($cliente->nacionalidad());
         $orm->setTipoDocumento($cliente->tipoDocumento());
-        $orm->setNumDocumento($cliente->numDocumento());
+        $numDocumento = $cliente->numDocumento();
+        $orm->setNumDocumento($this->piiCipher->seal($numDocumento));
+        $orm->setNumDocumentoHmac('' !== $numDocumento ? $this->tokenLookupHasher->hash(mb_strtoupper($numDocumento)) : null);
         $orm->setFechaNacimiento($cliente->fechaNacimiento());
-        $orm->setLugarNacimiento($cliente->lugarNacimiento());
+        $orm->setLugarNacimiento($this->piiCipher->seal($cliente->lugarNacimiento()));
         $orm->setEstadoCivil($cliente->estadoCivil());
-        $orm->setDomicilio($cliente->domicilio());
+        $orm->setDomicilio($this->piiCipher->seal($cliente->domicilio()));
         $orm->setCodigoPostal($cliente->codigoPostal());
         $orm->setCiudad($cliente->ciudad());
         $orm->setProvincia($cliente->provincia());
-        $orm->setNombrePadre($cliente->nombrePadre());
-        $orm->setNombreMadre($cliente->nombreMadre());
+        $orm->setNombrePadre($this->piiCipher->seal($cliente->nombrePadre()));
+        $orm->setNombreMadre($this->piiCipher->seal($cliente->nombreMadre()));
         $telefono = $cliente->telefono();
-        $orm->setTelefono('' === $telefono ? null : $telefono);
-        $orm->setEmail($cliente->email());
+        $orm->setTelefono('' === $telefono ? null : $this->piiCipher->seal($telefono));
+        $orm->setTelefonoHmac('' !== $telefono ? $this->tokenLookupHasher->hash($telefono) : null);
+        $email = $cliente->email();
+        $orm->setEmail($this->piiCipher->seal($email));
+        $orm->setEmailHmac('' !== $email ? $this->tokenLookupHasher->hash(mb_strtolower($email)) : null);
+        $orm->setPiiEncrypted($this->piiCipher->isEnabled());
         $orm->setCountryCode($cliente->countryCode());
         $orm->setHoldedContactId($cliente->holdedContactId());
         $orm->setHoldedEstado($cliente->holdedEstado()->value);
@@ -231,18 +269,18 @@ final class ClienteRepository implements ClienteRepositoryInterface
             $orm->getNombre(),
             $orm->getNacionalidad(),
             $orm->getTipoDocumento(),
-            $orm->getNumDocumento(),
+            $this->piiCipher->open($orm->getNumDocumento()),
             $orm->getFechaNacimiento(),
-            $orm->getLugarNacimiento(),
+            $this->piiCipher->open($orm->getLugarNacimiento()),
             $orm->getEstadoCivil(),
-            $orm->getDomicilio(),
+            $this->piiCipher->open($orm->getDomicilio()),
             $orm->getCodigoPostal(),
             $orm->getCiudad(),
             $orm->getProvincia(),
-            $orm->getNombrePadre(),
-            $orm->getNombreMadre(),
-            $orm->getTelefono() ?? '',
-            $orm->getEmail(),
+            $this->piiCipher->open($orm->getNombrePadre()),
+            $this->piiCipher->open($orm->getNombreMadre()),
+            $this->piiCipher->open($orm->getTelefono() ?? ''),
+            $this->piiCipher->open($orm->getEmail()),
             $orm->getCountryCode() ?: 'ES',
             $orm->getCreatedAt(),
             $orm->getUpdatedAt(),

@@ -6,6 +6,7 @@ namespace App\Application\UseCase;
 
 use App\Application\DTO\ManualPaymentRequest;
 use App\Application\Port\ContratacionRealtimePort;
+use App\Application\Service\AssertExpedienteOperativo;
 use App\Application\Service\CalendarioPagoService;
 use App\Application\Service\NotificarContratacionClienteService;
 use App\Domain\Entity\ActorHitoExpediente;
@@ -33,6 +34,7 @@ final class ValidarPasoContratacionUseCase
         private SincronizarClienteHoldedUseCase $sincronizarClienteHolded,
         private CreateManualPaymentUseCase $createManualPayment,
         private CalendarioPagoService $calendarioPagoService,
+        private AssertExpedienteOperativo $assertOperativo,
     ) {
     }
 
@@ -43,6 +45,7 @@ final class ValidarPasoContratacionUseCase
         if (null === $expediente) {
             throw new \InvalidArgumentException('Expediente no encontrado.');
         }
+        ($this->assertOperativo)($expediente);
 
         if ($expediente->faseNegocio() !== FaseNegocioExpediente::Contratacion) {
             throw new \InvalidArgumentException('El expediente no está en fase de contratación.');

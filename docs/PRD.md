@@ -73,7 +73,7 @@ No hay roles de secretaría/pasante en v1. `ROLE_ADMIN` vs `ROLE_USER`: existe e
 |--------|------------|
 | Prod actual con datos de prueba; limpieza BD | Procedimiento en [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Dependencia Holded/Stripe/Twilio | Fallos y degradación en [TRD.md](TRD.md) |
-| WhatsApp: plantillas Meta / recategorización coste | Techo infra **€80–100/mes**; ver costes en TRD |
+| WhatsApp: plantillas Meta / recategorización coste | Techo infra **€90–100/mes**; ver costes en TRD / `docs/guides/COSTES_INFRAESTRUCTURA.md` |
 | OCR identidad imperfecto | Flujo de corrección manual en portal + validación abogado |
 | Ámbitos no extranjería sin OK clienta | No implementar hasta aprobación explícita |
 | Sentry/analytics ausentes | Observabilidad limitada hasta P2 |

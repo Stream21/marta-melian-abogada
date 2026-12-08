@@ -193,11 +193,11 @@ final class DescargarZipDocumentacionExpedienteUseCase
         array &$tempFiles,
     ): array {
         if (str_starts_with($itemId, 'identidad-')) {
-            return $this->resolverIdentidad($expediente->clienteId(), $expedienteLabel, $itemId);
+            return $this->resolverIdentidad($expediente->clienteId(), $expedienteLabel, $itemId, $tempFiles);
         }
 
         if (str_starts_with($itemId, 'firma-')) {
-            return $this->resolverFirma($expediente->id()->value(), $expedienteLabel, substr($itemId, 6));
+            return $this->resolverFirma($expediente->id()->value(), $expedienteLabel, substr($itemId, 6), $tempFiles);
         }
 
         if (str_starts_with($itemId, 'formulario-')) {
@@ -213,6 +213,7 @@ final class DescargarZipDocumentacionExpedienteUseCase
             return $this->resolverDocumentoRequerimiento(
                 $expedienteLabel,
                 substr($itemId, strlen('reqdoc-')),
+                $tempFiles,
             );
         }
 
@@ -221,7 +222,50 @@ final class DescargarZipDocumentacionExpedienteUseCase
             $expedienteLabel,
             $nombresRequerimiento,
             $itemId,
+            $tempFiles,
         );
+    }
+
+    /**
+     * @param list<string> $tempFiles
+     */
+    private function materializeExpedienteFile(string $relativePath, array &$tempFiles): string
+    {
+        $content = $this->fileStorage->readRelativePath($relativePath);
+        $ext = pathinfo($relativePath, \PATHINFO_EXTENSION) ?: 'bin';
+        $tmp = tempnam(sys_get_temp_dir(), 'zipdec_');
+        if (false === $tmp) {
+            throw new \RuntimeException('No se pudo crear temporal para ZIP.');
+        }
+        $path = $tmp . '.' . $ext;
+        @unlink($tmp);
+        if (false === file_put_contents($path, $content)) {
+            throw new \RuntimeException('No se pudo escribir temporal descifrado.');
+        }
+        $tempFiles[] = $path;
+
+        return $path;
+    }
+
+    /**
+     * @param list<string> $tempFiles
+     */
+    private function materializeClienteFile(string $relativePath, array &$tempFiles): string
+    {
+        $content = $this->clienteFileStorage->readRelativePath($relativePath);
+        $ext = pathinfo($relativePath, \PATHINFO_EXTENSION) ?: 'bin';
+        $tmp = tempnam(sys_get_temp_dir(), 'zipdec_');
+        if (false === $tmp) {
+            throw new \RuntimeException('No se pudo crear temporal para ZIP.');
+        }
+        $path = $tmp . '.' . $ext;
+        @unlink($tmp);
+        if (false === file_put_contents($path, $content)) {
+            throw new \RuntimeException('No se pudo escribir temporal descifrado.');
+        }
+        $tempFiles[] = $path;
+
+        return $path;
     }
 
     /**
@@ -287,7 +331,12 @@ final class DescargarZipDocumentacionExpedienteUseCase
     /**
      * @return list<array{path: string, name: string}>
      */
-    private function resolverDocumentoRequerimiento(string $expedienteLabel, string $docId): array
+    /**
+     * @param list<string> $tempFiles
+     *
+     * @return list<array{path: string, name: string}>
+     */
+    private function resolverDocumentoRequerimiento(string $expedienteLabel, string $docId, array &$tempFiles): array
     {
         $doc = $this->requerimientoDocumentoRepository->findById(
             new ExpedienteRequerimientoDocumentoId($docId),
@@ -301,8 +350,9 @@ final class DescargarZipDocumentacionExpedienteUseCase
             throw new \InvalidArgumentException('El documento de requerimiento no tiene archivo.');
         }
 
-        $absolute = $this->fileStorage->getAbsolutePath($path);
-        if (!is_file($absolute)) {
+        try {
+            $absolute = $this->materializeExpedienteFile($path, $tempFiles);
+        } catch (\InvalidArgumentException) {
             throw new \InvalidArgumentException('El archivo del documento de requerimiento no está disponible.');
         }
 
@@ -315,7 +365,12 @@ final class DescargarZipDocumentacionExpedienteUseCase
     /**
      * @return list<array{path: string, name: string}>
      */
-    private function resolverIdentidad(?string $clienteId, string $expedienteLabel, string $itemId): array
+    /**
+     * @param list<string> $tempFiles
+     *
+     * @return list<array{path: string, name: string}>
+     */
+    private function resolverIdentidad(?string $clienteId, string $expedienteLabel, string $itemId, array &$tempFiles): array
     {
         if (null === $clienteId || '' === $clienteId) {
             throw new \InvalidArgumentException('El expediente no tiene cliente vinculado.');
@@ -335,8 +390,9 @@ final class DescargarZipDocumentacionExpedienteUseCase
             throw new \InvalidArgumentException(sprintf('No hay imagen de identidad (%s).', $lado));
         }
 
-        $absolute = $this->clienteFileStorage->resolveAbsolutePath($relative);
-        if (!is_file($absolute)) {
+        try {
+            $absolute = $this->materializeClienteFile($relative, $tempFiles);
+        } catch (\InvalidArgumentException) {
             throw new \InvalidArgumentException(sprintf('Archivo de identidad (%s) no disponible.', $lado));
         }
 
@@ -354,9 +410,11 @@ final class DescargarZipDocumentacionExpedienteUseCase
     }
 
     /**
+     * @param list<string> $tempFiles
+     *
      * @return list<array{path: string, name: string}>
      */
-    private function resolverFirma(string $expedienteId, string $expedienteLabel, string $tipoValue): array
+    private function resolverFirma(string $expedienteId, string $expedienteLabel, string $tipoValue, array &$tempFiles): array
     {
         $tipo = TipoEscrito::fromString($tipoValue);
         $firma = $this->firmaRepository->findByExpedienteAndTipo(
@@ -368,8 +426,9 @@ final class DescargarZipDocumentacionExpedienteUseCase
             throw new \InvalidArgumentException(sprintf('No hay PDF firmado de «%s».', $tipo->label()));
         }
 
-        $absolute = $this->fileStorage->getAbsolutePath($firma->pdfFirmadoPath());
-        if (!is_file($absolute)) {
+        try {
+            $absolute = $this->materializeExpedienteFile($firma->pdfFirmadoPath(), $tempFiles);
+        } catch (\InvalidArgumentException) {
             throw new \InvalidArgumentException(sprintf('El PDF firmado de «%s» no está disponible.', $tipo->label()));
         }
 
@@ -385,6 +444,7 @@ final class DescargarZipDocumentacionExpedienteUseCase
 
     /**
      * @param array<string, string> $nombresRequerimiento
+     * @param list<string>          $tempFiles
      *
      * @return list<array{path: string, name: string}>
      */
@@ -393,6 +453,7 @@ final class DescargarZipDocumentacionExpedienteUseCase
         string $expedienteLabel,
         array $nombresRequerimiento,
         string $docId,
+        array &$tempFiles,
     ): array {
         $expId = new ExpedienteId($expedienteId);
         $entregado = $this->documentoEntregadoRepository->findByExpedienteAndDocumento(
@@ -419,8 +480,9 @@ final class DescargarZipDocumentacionExpedienteUseCase
         if ([] !== $archivos) {
             $disponibles = [];
             foreach ($archivos as $archivo) {
-                $absolute = $this->fileStorage->getAbsolutePath($archivo->archivoPath());
-                if (!is_file($absolute)) {
+                try {
+                    $absolute = $this->materializeExpedienteFile($archivo->archivoPath(), $tempFiles);
+                } catch (\InvalidArgumentException) {
                     continue;
                 }
                 $disponibles[] = [
@@ -453,8 +515,9 @@ final class DescargarZipDocumentacionExpedienteUseCase
             throw new \InvalidArgumentException('El documento seleccionado no tiene archivo adjunto.');
         }
 
-        $absolute = $this->fileStorage->getAbsolutePath($path);
-        if (!is_file($absolute)) {
+        try {
+            $absolute = $this->materializeExpedienteFile($path, $tempFiles);
+        } catch (\InvalidArgumentException) {
             throw new \InvalidArgumentException('El archivo del documento no está disponible.');
         }
 

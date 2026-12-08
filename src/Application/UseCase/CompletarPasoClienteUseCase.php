@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\UseCase;
 
 use App\Application\Port\ContratacionRealtimePort;
+use App\Application\Service\AssertExpedienteOperativo;
 use App\Application\Service\ContratacionCompletitudValidator;
 use App\Domain\Entity\ActorHitoExpediente;
 use App\Domain\Entity\EstadoFaseExpediente;
@@ -24,6 +25,7 @@ final class CompletarPasoClienteUseCase
         private ContratacionRepositoryInterface $contratacionRepository,
         private ContratacionCompletitudValidator $completitudValidator,
         private ContratacionRealtimePort $realtime,
+        private AssertExpedienteOperativo $assertOperativo,
     ) {
     }
 
@@ -33,6 +35,7 @@ final class CompletarPasoClienteUseCase
         if (null === $expediente) {
             throw new \InvalidArgumentException('Enlace de acceso no válido o expirado.');
         }
+        ($this->assertOperativo)($expediente);
 
         if ($expediente->faseNegocio() !== FaseNegocioExpediente::Contratacion) {
             throw new \InvalidArgumentException('Este expediente ya no está en fase de contratación.');

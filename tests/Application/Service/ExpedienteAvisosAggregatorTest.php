@@ -59,6 +59,11 @@ final class ExpedienteAvisosAggregatorTest extends TestCase
             {
             }
 
+            public function existsHitoByTipoAndReferencia(string $tipo, string $referenciaId): bool
+            {
+                return false;
+            }
+
             public function findHitoById(string $id): ?\App\Domain\Entity\ExpedienteHito
             {
                 return null;
@@ -107,6 +112,11 @@ final class ExpedienteAvisosAggregatorTest extends TestCase
             }
 
             public function findByExpediente(ExpedienteId $expedienteId): array
+            {
+                return [];
+            }
+
+            public function findByExpedienteIds(array $expedienteIds): array
             {
                 return [];
             }

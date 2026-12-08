@@ -254,13 +254,13 @@ final class ActualizarClienteIdentidadAccesoUseCase
             throw new \InvalidArgumentException('Falta la imagen del documento.');
         }
 
-        $absolute = $this->fileStorage->resolveAbsolutePath($existingRelativePath);
-        if (!is_readable($absolute)) {
-            throw new \InvalidArgumentException('No se pudo leer el documento de identidad guardado.');
+        try {
+            $content = $this->fileStorage->readRelativePath($existingRelativePath);
+        } catch (\InvalidArgumentException $e) {
+            throw new \InvalidArgumentException('No se pudo leer el documento de identidad guardado.', 0, $e);
         }
 
-        $content = file_get_contents($absolute);
-        if (false === $content || '' === $content) {
+        if ('' === $content) {
             throw new \InvalidArgumentException('No se pudo leer el documento de identidad guardado.');
         }
 

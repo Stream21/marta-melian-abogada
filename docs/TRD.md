@@ -72,7 +72,7 @@ Prod: VPS Docker (PHP-FPM, Nginx, PostgreSQL 16, Mercure, frontend build). URL: 
 | Holded HTTP timeout | **15 s** |
 | Portal poll | ~**8 s** en fases activas (+ Mercure) |
 | Dashboard refetch | **60 s** |
-| Techo coste infra+mensajería | **€80–100/mes** (estimación base ~€51/mes sin IVA @ 500 email/WA + 250 SMS; ver desglose histórico en `docs/guides/COSTES_INFRAESTRUCTURA.md` hasta fusión) |
+| Techo coste infra+mensajería | **€90–100/mes** (base ~€56/mes sin IVA @ 1.000 WA + 100 SMS OTP + Hetzner ~$25; margen Stripe y resumen clienta en `docs/guides/COSTES_INFRAESTRUCTURA.md`) |
 | Latencia p95 / uptime / RPO-RTO | [PENDIENTE] |
 | Retención logs / backups | Backup existe en VPS; política exacta [PENDIENTE] |
 
@@ -83,7 +83,7 @@ Prod: VPS Docker (PHP-FPM, Nginx, PostgreSQL 16, Mercure, frontend build). URL: 
 | PostgreSQL | App inutilizable | Restaurar backup VPS; no hay BD managed externa |
 | Stripe | No Checkout; webhook no confirma pagos tarjeta | Cobro **manual** + sync Holded; reintentar webhook |
 | Holded | No factura/contacto/cobro remoto | Cobro puede quedar local; estados Holded pendientes; re-sync manual `sincronizar-holded` |
-| Twilio SMS | No OTP firma | Cliente no firma remotamente; [PENDIENTE] bypass operativo documentado |
+| Twilio SMS | No OTP firma | Cliente no firma remotamente; bypass: [guides/OTP_TWILIO_BYPASS.md](guides/OTP_TWILIO_BYPASS.md) |
 | Twilio WhatsApp | Pierde avisos WA | Email si canal activo; reenvío enlace desde staff |
 | Mailer | Pierde avisos email | WhatsApp si canal activo; Mailpit solo en dev |
 | Mercure | Sin push tiempo real | Portal sigue con poll 8 s; staff sin live |

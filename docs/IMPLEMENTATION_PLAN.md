@@ -67,16 +67,18 @@
 
 **Bloqueada por:** 5.1 (explícito en PRD).
 
-## Fase 6 — Hardening (opcional post-v1)
+## Fase 6 — Hardening (compliance 2026-12)
 
 | # | Tarea | Hecha cuando |
 |---|-------|--------------|
-| 6.1 | Security headers (HSTS, CSP básica) en Caddy/nginx | Headers visibles en prod |
-| 6.2 | Rate limit login + `/api/acceso` | Abuso OTP/token mitigado |
-| 6.3 | Expiración o rotación `access_token` | Política en SECURITY |
-| 6.4 | Voters / roles finos si el despacho crece | Matriz en SECURITY |
+| 6.1 ✅ | Security headers (HSTS, CSP) en nginx | `docker/nginx/*.conf` |
+| 6.2 ✅ | Rate limit login + `/api/acceso` | `ApiRateLimitSubscriber` |
+| 6.3 ✅ | `access_token` estable + hash lookup (ADR-014) | No rotación rutinaria |
+| 6.4 ✅ | Voters + ROLE_ADMIN config/DSAR | `ExpedienteVoter` · DespachoConfig/DSAR |
+| 6.5 ✅ | Cifrado `var/` + PII campos | ADR-013 · CryptoPort · PiiCipher |
+| 6.6 | Gate asesor sobre `docs/compliance/` | OK externo pendiente |
 
-**No bloquea** go-live si Fase 4 OK.
+Detalle: [compliance/README.md](compliance/README.md).
 
 ## Dependencias entre fases
 

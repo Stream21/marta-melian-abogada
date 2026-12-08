@@ -3,7 +3,7 @@
 > Plan → [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) · Producto → [PRD.md](PRD.md)  
 > Actualizar al cerrar cada sesión de agente (ritual abajo).
 
-## Estado actual (2026-10-31)
+## Estado actual (2026-12-08)
 
 | Área | Estado |
 |------|--------|
@@ -38,7 +38,12 @@
 | Cablear Sentry | Plan F3 · ADR-010 |
 | Elegir analytics | ADR-010 |
 | CI PHPUnit + lint | Plan F2 |
-| Security headers / rate limit / TTL access_token | Plan F6 · SECURITY |
+| Security headers / rate limit / access_token hash | Hecho (nginx + SimpleRateLimiter + ADR-014) |
+| Cifrado `var/` + PII campos + docs compliance | Hecho (ADR-013 · `docs/compliance/` · CryptoPort) |
+| Backup/restore + higiene prod | Guías BACKUP_RESTORE + PROD_HYGIENE_CHECKLIST |
+| CI GitHub Actions | `.github/workflows/ci.yml` |
+| DSAR export/anonimizar | `/api/clientes/{id}/dsar/*` (ROLE_ADMIN) |
+| Gate asesor RGPD sobre compliance | Pendiente OK externo |
 | E2E automatizado | TESTING |
 
 ## Trampas conocidas

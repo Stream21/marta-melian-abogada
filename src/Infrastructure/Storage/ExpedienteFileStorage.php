@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Storage;
 
+use App\Application\Port\CryptoPort;
 use App\Application\Port\ExpedienteFileStoragePort;
 use App\Domain\ValueObject\ExpedienteId;
 
 /**
- * Almacenamiento de archivos (PDFs) por expediente.
- * La ruta base es var/expedientes/{id}/; se crea el directorio si no existe.
+ * Almacenamiento de archivos por expediente (cifrado transparente si CryptoPort enabled).
  */
 final class ExpedienteFileStorage implements ExpedienteFileStoragePort
 {
     public function __construct(
         private string $projectDir,
+        private CryptoPort $crypto,
     ) {
     }
 
@@ -32,7 +33,7 @@ final class ExpedienteFileStorage implements ExpedienteFileStoragePort
             mkdir($dir, 0755, true);
         }
 
-        file_put_contents($path, $content);
+        file_put_contents($path, $this->crypto->encrypt($content));
 
         return 'var/expedientes/' . $expedienteId->value() . '/' . $filename;
     }
@@ -44,7 +45,7 @@ final class ExpedienteFileStorage implements ExpedienteFileStoragePort
             throw new \InvalidArgumentException('Archivo no encontrado.');
         }
 
-        return (string) file_get_contents($absolute);
+        return $this->crypto->decrypt((string) file_get_contents($absolute));
     }
 
     public function getAbsolutePath(string $relativePath): string

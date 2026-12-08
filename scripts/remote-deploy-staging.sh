@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Despliega en el VPS lo que ya está en GitHub (haz git push antes).
 # Uso (desde tu PC / WSL):
-#   bash scripts/remote-deploy-staging.sh
+#   1) git push origin main
+#   2) En el VPS .env: DOCUMENT_ENCRYPTION_KEY + SEARCH_INDEX_KEY (si aún no)
+#   3) bash scripts/remote-deploy-staging.sh
 set -euo pipefail
 
 SSH_KEY="${STAGING_SSH_KEY:-$HOME/.ssh/hetzner-bufete}"
@@ -16,6 +18,7 @@ if [[ ! -f "$SSH_KEY" ]]; then
 fi
 
 echo "==> SSH $SSH_HOST → $REMOTE_DIR (rama $GIT_BRANCH)"
+echo "    (deploy exige DOCUMENT_ENCRYPTION_KEY y SEARCH_INDEX_KEY en $REMOTE_DIR/.env)"
 ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new "$SSH_HOST" bash -s <<EOF
 set -euo pipefail
 cd "$REMOTE_DIR"
@@ -23,9 +26,8 @@ git fetch origin
 git checkout "$GIT_BRANCH"
 git pull origin "$GIT_BRANCH"
 bash scripts/deploy-staging.sh
-echo "==> Health:"
-curl -sS https://app.martamelianguerraabogados.com/health || curl -sS http://127.0.0.1:8088/health || true
-echo
 EOF
 
 echo "==> Listo. App: https://app.martamelianguerraabogados.com"
+echo "    Health: https://app.martamelianguerraabogados.com/health"
+

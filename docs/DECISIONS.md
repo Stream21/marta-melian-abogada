@@ -44,14 +44,14 @@
 - **Alternativas:** Cuenta + magic link; OTP login cada visita.
 - **Consecuencias:** Token = secreto de capacidad; sin TTL en código (ver SECURITY).
 
-## ADR-004 — Firmas con OTP SMS (no eIDAS)
+## ADR-004 — Firmas in-app (simple); OTP opcional; sin TSP obligatorio
 
-- **Estado:** aceptada
-- **Fecha:** 2026-06
-- **Contexto:** Necesidad de evidencia ligera de firma remota.
-- **Decisión:** OTP Twilio SMS + PDF firmado; eIDAS cualificada fuera de v1.
-- **Alternativas:** Solo checkbox; DocuSign/Signaturit.
-- **Consecuencias:** Coste SMS; dependencia Twilio; no equivalencia firma cualificada.
+- **Estado:** aceptada (ampliada 2026-12-08)
+- **Fecha:** 2026-06 / 2026-12-08
+- **Contexto:** Evidencia remota de aceptación (hoja, designación, RGPD). Marta prioriza UX; OTP SMS percibido como fricción. Pregunta de cumplimiento: ¿hace falta Signaturit?
+- **Decisión:** Firma electrónica **simple** in-app (pad + PDF + SHA-256). OTP SMS **opcional por trámite** (`requiere_otp_firma`). eIDAS cualificada y TSP **fuera de mandato general v1** (mejora probatoria futura). Cert. Marta no sustituye firma del cliente (solo escritos/contrafirma posteriores).
+- **Alternativas:** OTP siempre on; DocuSign/Signaturit (avanzada); solo checkbox sin PDF.
+- **Consecuencias:** Sin OTP el enlace portal ≈ identidad del firmante (riesgo residual documentado en `docs/compliance/04-matriz-firmas.md`). Coste Twilio solo si OTP on. Veredicto: `docs/compliance/00-veredicto-firmas-y-cifrado.md`.
 
 ## ADR-005 — Cobros Stripe + facturación Holded
 
@@ -124,3 +124,21 @@
 - **Decisión:** En plantilla, `activo_por_defecto` (ex-`obligatorio`). Baseline nace activo en el expediente (**obligatorio**, inamovible). El resto queda en **documentos disponibles** y la abogada lo **solicita** a demanda. Todo documento del checklist bloquea el avance a tramitación. Se puede **dejar de solicitar** / **eliminar** (añadidos) borrando del checklist; si hay adjuntos, se eliminan tras confirmación en UI.
 - **Alternativas:** Mantener opcional no bloqueante; activar todo a demanda sin baseline; soft-flag sin borrar.
 - **Consecuencias:** `GET .../documentacion` expone `documentosDisponibles` + flags `puedeQuitar`/`quitarAccion`; `POST .../documentos/activar`; `DELETE .../documentos/{id}`; reconciliación no reinyecta disponibles; Mercurio no cambia.
+
+## ADR-013 — Cifrado envelope de todo el storage de ficheros
+
+- **Estado:** aceptada
+- **Fecha:** 2026-12-08
+- **Contexto:** Pasaportes/DNI y docs de expediente en `var/` en claro; el cliente puede subir cualquier binario en checklist/carta → cifrado selectivo por tipo documental no es viable.
+- **Decisión:** Envelope encryption (libsodium) transparente en `ExpedienteFileStorage`, `ClienteFileStorage`, `GastoFileStorage`. KEK en `DOCUMENT_ENCRYPTION_KEY`. Logo/sello despacho en `public/storage` sin cifrar. PII en columnas BD en fase siguiente.
+- **Alternativas:** Solo cifrado de disco VPS; cifrar solo carpeta identidad; S3 SSE sin object storage hoy.
+- **Consecuencias:** Pérdida de KEK = datos irrecuperables; backups deben incluir procedimiento de clave; migración `app:crypto:migrate-files`.
+
+## ADR-014 — Portal: enlace `access_token` estable + hash de lookup
+
+- **Estado:** aceptada
+- **Fecha:** 2026-12-08
+- **Contexto:** Rotar el token rompería bookmarks y avisos. SECURITY pedía TTL; capa cifrado priorizaba enlace estable.
+- **Decisión:** Enlace estable durante la vida del expediente; regeneración solo manual (fuga/cierre). Lookup por `access_token_hash` (HMAC); valor opaco sigue en URL. Rate limit en `/api/acceso/*`.
+- **Alternativas:** TTL/rotación periódica; cuenta cliente + login.
+- **Consecuencias:** Token filtrado = acceso hasta regenerar; endurecer con rate limit + (opcional) OTP en firmas.

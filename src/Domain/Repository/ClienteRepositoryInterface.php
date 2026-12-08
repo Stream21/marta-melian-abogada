@@ -28,4 +28,6 @@ interface ClienteRepositoryInterface
     public function findAll(): array;
 
     public function delete(ClienteId $id): void;
+
+    public function hasRetencionLegal(ClienteId $id): bool;
 }

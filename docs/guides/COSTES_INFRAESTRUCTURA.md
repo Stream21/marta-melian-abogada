@@ -2,9 +2,39 @@
 
 Estimación de coste mensual para el despliegue en producción de **Bufete Melián** (`bufete-app-marta`).
 
-**Fecha de referencia:** junio 2026  
-**Moneda:** euros (€), salvo indicación contraria  
+**Fecha de referencia:** diciembre 2026  
+**Moneda:** euros (€); Hetzner cotizado en USD y convertido (~$1 ≈ €0,92)  
 **IVA:** no incluido en las cifras principales; se indica aparte donde aplica
+
+---
+
+## Resumen para la clienta
+
+Versión breve (solo fijos/variables): [`COSTES_RESUMEN_CLIENTA.md`](COSTES_RESUMEN_CLIENTA.md).
+
+Escenario de referencia: **~20 servicios/mes a €400** y **~1.000 WhatsApp/mes**.
+
+| Concepto | €/mes aprox. |
+|----------|-------------:|
+| Servidor (Hetzner: VPS + backups) | ~23 (~$25) |
+| Dominio + número Twilio | ~3 |
+| WhatsApp (1.000 avisos, categoría *utility*) | ~22 |
+| SMS OTP firma (100 = 20 servicios × 5 OTP) | ~8 |
+| Correo transaccional de la app (Brevo free) | 0 |
+| **Coste operativo app (infra + mensajería)** | **~56** |
+| **Con IVA 21 %** | **~68** |
+
+| Negocio (mismo mes) | Importe |
+|---------------------|--------:|
+| Ingresos brutos (20 × €400) | **€8.000** |
+| Comisión Stripe (~1,5 % + €0,25 × 20) | **~€125** |
+| Neto tras Stripe (antes de otros gastos del bufete) | **~€7.875** |
+| Coste operativo app | **~€56** |
+| **Queda tras Stripe + app** | **~€7.819** |
+
+**Lectura rápida:** Stripe se lleva ~**1,6 %** de la facturación del mes (~€125). La app (servidor + WhatsApp + OTP + correo) ronda **€50–70/mes**. El “margen” frente a ingresos es muy alto; lo que más “pierde” el bufete en este canal es la **comisión de tarjeta**, no el hosting.
+
+**Riesgo WhatsApp:** si Meta reclasifica plantillas como *marketing*, WhatsApp podría subir a **~€50–60/mes** y el total operativo a **~€85–95/mes**.
 
 ---
 
@@ -12,19 +42,37 @@ Estimación de coste mensual para el despliegue en producción de **Bufete Meli�
 
 Este documento cubre:
 
-- Servidor VPS y almacenamiento
-- Copias de seguridad
+- Servidor VPS y almacenamiento / backups
 - Base de datos (PostgreSQL en el mismo VPS)
-- Correo electrónico transaccional
+- Correo electrónico **transaccional de la aplicación**
 - SMS (OTP de firma de documentos vía Twilio)
 - WhatsApp (notificaciones al cliente vía Twilio)
+- Comisiones Stripe sobre el volumen de cobros del escenario
 
-**Queda fuera del total principal:**
+**Queda fuera del total operativo de la app:**
 
 | Concepto | Motivo |
 |----------|--------|
-| **Holded** | Suscripción del bufete (software de facturación); la API de sincronización está incluida en el plan |
-| **Stripe** | Comisión por cobro con tarjeta; depende del volumen de pagos, no es cuota fija mensual |
+| **Holded** | Suscripción del bufete (software de facturación); la API está incluida en el plan |
+| **Gmail / Google Workspace** | Buzón humano del despacho; no sustituye el correo transaccional de la app (ver abajo) |
+| **Honorarios / nómina / local** | Fuera del alcance técnico |
+
+---
+
+## Correo: Gmail corporativo vs correo de la app
+
+La clienta tiene **Gmail corporativo** (Google Workspace). Eso es correcto para el día a día del despacho (bandeja de entrada, respuesta a clientes).
+
+**No se recomienda** usar esa cuenta Gmail como servidor de correo de la aplicación (altas de expediente, enlaces de pago, OTP por email si hubiera, etc.):
+
+| Opción | Uso | Coste | Recomendación |
+|--------|-----|------:|---------------|
+| **Google Workspace (Gmail)** | Correo humano del bufete | Suscripción Google (aparte) | Sí, para el equipo |
+| **Brevo (plan gratuito)** | Symfony Mailer: avisos automáticos | **€0** hasta ~9.000 emails/mes | **Recomendado** a este volumen |
+| **Amazon SES** | Idem, muy barato a escala | ~€0,10 / 1.000 emails | Alternativa si se supera Brevo free |
+| **Enviar desde Gmail vía SMTP** | Posible en teoría | €0 de “mailer”, pero frágil | **No recomendado** (límites, spam, SPF/DKIM, bloqueos) |
+
+**Conclusión:** mantener Gmail para personas; **Brevo free** (o SES) para la app → **€0/mes** en el escenario actual (~cientos–1.000 emails/mes).
 
 ---
 
@@ -32,13 +80,13 @@ Este documento cubre:
 
 | Servicio | Uso en el proyecto |
 |----------|-------------------|
-| **VPS** | Docker: PHP-FPM, Nginx, PostgreSQL 16, Mercure, frontend React compilado |
-| **PostgreSQL** | Base de datos principal; alojada en el mismo VPS (sin servicio gestionado) |
-| **Correo** | Symfony Mailer — altas de expediente, enlaces de pago, contratación, avisos internos |
+| **VPS (Hetzner)** | Docker: PHP-FPM, Nginx, PostgreSQL 16, Mercure, frontend React; incluye backups en la factura de referencia |
+| **PostgreSQL** | BD principal en el mismo VPS |
+| **Correo (Brevo / SES)** | Altas, enlaces de pago, contratación, avisos internos |
 | **SMS** | Solo OTP de firma de documentos (`FirmaOtpService`) |
-| **WhatsApp** | Altas de expediente, reenvío de enlace, enlaces de pago Stripe |
-| **Holded** | Facturación y sincronización de contactos/cobros (coste de suscripción aparte) |
-| **Stripe** | Pasarela de cobro al cliente final (comisiones aparte) |
+| **WhatsApp** | Altas, reenvío de enlace, enlaces de pago Stripe |
+| **Holded** | Facturación / sync (suscripción aparte) |
+| **Stripe** | Cobro al cliente final (comisión por transacción) |
 
 ---
 
@@ -46,13 +94,13 @@ Este documento cubre:
 
 | Parámetro | Valor |
 |-----------|-------|
-| VPS | Intermedio (8 GB RAM, ~80 GB disco) — suficiente para la carga prevista |
-| Base de datos | PostgreSQL en el mismo VPS (sin BD gestionada externa) |
-| Correos/mes | 500 |
-| WhatsApp/mes | 500 |
-| SMS/mes | 250 |
-| Proveedor VPS de referencia | Hetzner Cloud (región EU) u equivalente (OVH, Scaleway) |
-| Proveedor correo | Brevo (plan gratuito) o Amazon SES |
+| Volumen de negocio | 20 servicios/mes × €400 = €8.000 brutos |
+| Hetzner | ~**$25/mes** (VPS + backups / servicios asociados) ≈ **€23** |
+| Base de datos | PostgreSQL en el mismo VPS |
+| Correos app/mes | ~500–1.000 (Brevo free) |
+| WhatsApp/mes | **1.000** |
+| SMS OTP/mes | **100** (20 servicios × **5 OTP**, estimación conservadora / “a lo bestia”) |
+| Proveedor correo app | **Brevo free** (recomendado); SES como alternativa |
 | Proveedor SMS/WhatsApp | Twilio |
 
 ---
@@ -61,12 +109,12 @@ Este documento cubre:
 
 | Concepto | €/mes | Notas |
 |----------|------:|-------|
-| VPS intermedio (8 GB RAM, ~80 GB disco) | 14 | Hetzner CPX32 o equivalente |
-| Copias de seguridad | 3 | Snapshots automáticos o Storage Box |
+| Hetzner (VPS + backups) | 23 | ~$25; tipo de cambio orientativo |
 | Dominio (prorrateado) | 1 | ~€10–15/año |
 | Número Twilio (SMS) | 2 | Remitente para OTP |
 | Base de datos (PostgreSQL en VPS) | 0 | Incluida en el servidor |
-| **Subtotal fijo** | **20** | |
+| Correo app (Brevo free) | 0 | Ver sección correo |
+| **Subtotal fijo** | **~26** | |
 
 ---
 
@@ -74,35 +122,61 @@ Este documento cubre:
 
 | Concepto | Volumen/mes | Precio unitario* | €/mes |
 |----------|-------------|------------------|------:|
-| Correo (Brevo free / SES) | 500 | ~€0 | **0** |
-| WhatsApp (Twilio + Meta, categoría utility) | 500 | ~€0,022 | **11** |
-| SMS OTP (Twilio España) | 250 | ~€0,08 | **20** |
-| **Subtotal variable** | | | **31** |
+| Correo (Brevo free / SES) | ~500–1.000 | ~€0 | **0** |
+| WhatsApp (Twilio + Meta, *utility*) | 1.000 | ~€0,022 | **~22** |
+| SMS OTP (Twilio España) | 100 | ~€0,08 | **~8** |
+| **Subtotal variable** | | | **~30** |
 
-\* **WhatsApp:** se asume plantillas de categoría *utility* (avisos transaccionales: alta de expediente, enlace de pago, etc.). Si Meta las reclasifica como *marketing*, el coste de WhatsApp podría subir a **~€25–30/mes** (tarifa España ~€0,05–0,06/mensaje).
+\* **WhatsApp:** plantillas *utility* (avisos transaccionales). Si Meta las reclasifica como *marketing* (~€0,05–0,06 en España), WhatsApp ≈ **€50–60/mes**.
 
-\* **SMS:** precio Twilio España ~$0,0875/SMS (~€0,08). Solo se usa para OTP de firma de documentos.
+\* **SMS:** ~$0,0875/SMS ≈ €0,08. Solo OTP de firma. 5 OTP/servicio es techo conservador; en uso real puede ser menor.
 
-\* **Correo:** 500 emails/mes entran en el plan gratuito de Brevo (300 emails/día). Por debajo de ese umbral, coste **€0**.
+\* **Correo:** por debajo del free de Brevo (~300 emails/día), coste **€0**.
 
 ---
 
-## Resumen total
+## Resumen total operativo (app)
 
 | | €/mes | €/año |
 |--|------:|------:|
-| Costes fijos | 20 | 240 |
-| Costes variables (mensajería) | 31 | 372 |
-| **Total sin IVA** | **~51** | **~610** |
-| **Total con IVA 21 %** | **~62** | **~740** |
+| Costes fijos | ~26 | ~312 |
+| Costes variables (mensajería) | ~30 | ~360 |
+| **Total sin IVA** | **~56** | **~670** |
+| **Total con IVA 21 %** | **~68** | **~810** |
+| Techo si WA = marketing | **~85–95** | — |
 
 ---
 
-## Costes al margen (no incluidos en el total)
+## Margen con Stripe (escenario 20 × €400)
+
+Los cobros al cliente final van por Stripe. No hay cuota fija; sí comisión por cobro exitoso.
+
+| Concepto | Cálculo | Importe |
+|----------|---------|--------:|
+| Ingresos brutos | 20 × €400 | **8.000** |
+| Comisión Stripe | ~1,5 % de 8.000 + €0,25 × 20 | **~125** |
+| % “perdido” en Stripe | 125 / 8.000 | **~1,6 %** |
+| Neto cobrado (tras Stripe) | 8.000 − 125 | **~7.875** |
+| − Coste operativo app | | **−56** |
+| **Aprox. disponible tras Stripe + app** | | **~7.819** |
+
+| Ejemplo unitario | Importe |
+|------------------|--------:|
+| Precio servicio | 400,00 |
+| Comisión Stripe (~1,5 % + 0,25) | ~6,25 |
+| Neto por servicio (antes de app) | ~393,75 |
+| Coste app prorrateado (~56 / 20) | ~2,80 |
+| **Neto orientativo por servicio** | **~390,95** |
+
+El coste real de Stripe depende de tarjeta (UE vs no UE), divisa y disputas. Cifras orientativas sin IVA de comisión donde aplique.
+
+---
+
+## Costes al margen (no en el total operativo)
 
 ### Holded (suscripción del bufete)
 
-La sincronización con la API de Holded no tiene coste adicional; se paga la suscripción del software de facturación.
+La sync con la API no tiene coste extra de la app; se paga la suscripción de facturación.
 
 | Plan | Facturación anual (promo) | Facturación mensual |
 |------|--------------------------|---------------------|
@@ -111,18 +185,11 @@ La sincronización con la API de Holded no tiene coste adicional; se paga la sus
 | Estándar (hasta 3.000 facturas/año) | ~€29,50/mes | ~€59/mes |
 | Avanzado (hasta 10.000 facturas/año) | ~€49,50/mes | ~€99/mes |
 
-Precios orientativos sin IVA. La promoción del 50 % suele aplicarse con pago anual; al renovar puede pasarse a tarifa completa.
+Precios orientativos sin IVA.
 
-### Stripe (comisiones por cobro)
+### Google Workspace
 
-Los cobros al cliente final se procesan vía Stripe. No es una cuota fija mensual.
-
-| Concepto | Tarifa orientativa |
-|----------|-------------------|
-| Tarjeta europea | ~1,5 % + €0,25 por transacción exitosa |
-| Ejemplo: cobro de 500 € | ~€7,75 de comisión |
-
-El coste real depende del volumen y importe de los cobros mensuales.
+Suscripción del buzón corporativo: **aparte** del coste de la app. No sustituye Brevo/SES para envíos automáticos.
 
 ---
 
@@ -130,21 +197,23 @@ El coste real depende del volumen y importe de los cobros mensuales.
 
 | Proveedor | Servicio | €/mes aprox. |
 |-----------|----------|-------------:|
-| Hetzner (o similar) | VPS + backups + dominio | 18 |
-| Twilio | SMS + WhatsApp + número | 33 |
-| Brevo / SES | Correo transaccional | 0 |
-| **Total infraestructura + mensajería** | | **~51** |
+| Hetzner | VPS + backups (~$25) | ~23 |
+| Dominio | DNS | ~1 |
+| Twilio | SMS OTP + WhatsApp + número | ~32 |
+| Brevo / SES | Correo transaccional app | 0 |
+| **Total infra + mensajería** | | **~56** |
+| Stripe (comisión, no cuota) | 20 cobros × €400 | **~125** |
 
 ---
 
 ## Notas y riesgos
 
-1. **Precios variables:** Twilio y los proveedores cloud pueden actualizar tarifas. Revisar periódicamente en las consolas de cada proveedor.
-2. **WhatsApp:** requiere plantillas aprobadas por Meta en producción. La categoría de cada plantilla afecta directamente al coste por mensaje.
-3. **SMS en España:** es el canal más caro (~10× WhatsApp por mensaje). El uso está limitado en la app al OTP de firma.
-4. **Correo:** si el volumen supera 9.000 emails/mes (límite diario de Brevo free), habría que pasar a plan de pago (~€9/mes).
-5. **Desarrollo:** este documento no incluye mantenimiento, evolución del software ni soporte técnico.
-6. **Entorno de desarrollo:** Mailpit y mocks de Holded/Stripe son gratuitos y solo aplican en local.
+1. **Precios variables:** Twilio, Meta y cloud pueden cambiar tarifas.
+2. **WhatsApp:** plantillas aprobadas por Meta; la categoría (*utility* vs *marketing*) mueve el coste.
+3. **SMS:** canal caro; limitado a OTP. 5 OTP/servicio es techo “a lo bestia”.
+4. **Correo:** Gmail corporativo ≠ mailer de la app. Brevo free basta a este volumen; si se supera ~9.000 emails/mes → plan de pago (~€9) o SES.
+5. **Tipo de cambio:** Hetzner en USD; €23 es aproximación de $25.
+6. **Este documento no incluye** desarrollo, mantenimiento ni soporte del software.
 
 ---
 
@@ -152,4 +221,5 @@ El coste real depende del volumen y importe de los cobros mensuales.
 
 - Configuración Docker: `docker-compose.yml`
 - Variables de entorno: `.env.example`, `docs/guides/ENV_DESARROLLO.md`
-- Integraciones: Holded (facturación), Stripe (pagos), Twilio (SMS/WhatsApp), Symfony Mailer (correo)
+- Integraciones: Holded, Stripe, Twilio, Symfony Mailer (Brevo/SES)
+- Techo resumido: `docs/TRD.md`, `docs/DEPLOYMENT.md`

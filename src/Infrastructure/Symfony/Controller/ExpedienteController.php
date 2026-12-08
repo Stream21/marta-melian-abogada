@@ -21,6 +21,7 @@ use App\Application\UseCase\ListarExpedientesUseCase;
 use App\Application\UseCase\ObtenerExpedienteUseCase;
 use App\Application\UseCase\ObtenerFacturacionExpedienteUseCase;
 use App\Application\UseCase\ReabrirExpedienteUseCase;
+use App\Application\UseCase\RegenerarAccessTokenExpedienteUseCase;
 use App\Application\UseCase\SincronizarCobrosExpedienteHoldedUseCase;
 use App\Application\UseCase\VincularExpedienteClienteUseCase;
 use App\Domain\Entity\FaseNegocioExpediente;
@@ -50,6 +51,7 @@ final class ExpedienteController extends AbstractController
         private SincronizarCobrosExpedienteHoldedUseCase $sincronizarCobrosHolded,
         private CancelarExpedienteUseCase $cancelarExpediente,
         private ReabrirExpedienteUseCase $reabrirExpediente,
+        private RegenerarAccessTokenExpedienteUseCase $regenerarAccessToken,
         private ActualizarCanalesNotificacionExpedienteUseCase $actualizarCanalesNotificacion,
         private ExpedienteAvisosAggregator $avisosAggregator,
         private ContratacionCompletitudValidator $contratacionCompletitud,
@@ -283,6 +285,17 @@ final class ExpedienteController extends AbstractController
 
         try {
             return new JsonResponse(($this->actualizarCanalesNotificacion)($id, $canales));
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['message' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
+        }
+    }
+
+    #[Route(path: '/{id}/regenerar-enlace', name: 'regenerar_enlace', methods: ['POST'])]
+    public function regenerarEnlace(string $id): JsonResponse
+    {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+        try {
+            return new JsonResponse(($this->regenerarAccessToken)($id));
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse(['message' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }

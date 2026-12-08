@@ -303,6 +303,11 @@ final readonly class Expediente
         return $this->rebuild(fechaUltimoCambioEstado: new \DateTimeImmutable('now'));
     }
 
+    public function withAccessToken(string $accessToken): self
+    {
+        return $this->rebuild(accessToken: $accessToken);
+    }
+
     private function rebuild(
         ?EstadoExpediente $estado = null,
         ?string $clienteId = null,

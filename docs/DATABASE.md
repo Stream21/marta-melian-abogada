@@ -53,7 +53,7 @@
 | `notificacion_vencimiento_enviada` | Único `(expediente_id, fecha_vencimiento, dia_relativo)` |
 | `messenger_messages` | Cola Symfony Messenger |
 
-**Ficheros:** paths en columnas (`*_path`); bytes en volumen `public/storage`, no en BYTEA.
+**Ficheros:** paths en columnas (`*_path`); bytes en disco bajo `var/expedientes|clientes|gastos/` (cifrado app ADR-013) y branding en `public/storage/despacho/`, no en BYTEA.
 
 ## Relaciones clave
 
@@ -112,8 +112,8 @@ Duplicados de documento identidad/teléfono también se bloquean en **Applicatio
 | Qué | Estado |
 |-----|--------|
 | Snapshots / backup VPS | **Existe** (coste ~€3/mes en estimación) |
-| Qué incluye (solo PG vs + `public/storage`) | [PENDIENTE] documentar procedimiento exacto |
-| Frecuencia / retención / prueba de restore | [PENDIENTE] |
-| Limpieza BD prod (datos de prueba) | Prevista; procedimiento en [DEPLOYMENT.md](DEPLOYMENT.md) |
+| Qué incluye (PG + `var/` + `public/storage`) | [guides/BACKUP_RESTORE.md](guides/BACKUP_RESTORE.md) |
+| Frecuencia / retención / prueba de restore | Guía BACKUP_RESTORE; RPO/RTO a acordar |
+| Limpieza BD prod (datos de prueba) | [guides/PROD_HYGIENE_CHECKLIST.md](guides/PROD_HYGIENE_CHECKLIST.md) |
 
 No hay réplica managed ni Point-in-Time Recovery externo en v1.

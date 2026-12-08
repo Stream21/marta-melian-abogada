@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Storage;
 
+use App\Application\Port\CryptoPort;
 use App\Application\Port\GastoFileStoragePort;
 use App\Domain\ValueObject\GastoId;
 
@@ -11,6 +12,7 @@ final class GastoFileStorage implements GastoFileStoragePort
 {
     public function __construct(
         private string $projectDir,
+        private CryptoPort $crypto,
     ) {
     }
 
@@ -22,11 +24,21 @@ final class GastoFileStorage implements GastoFileStoragePort
         }
 
         $path = $folder . $filename;
-        if (false === file_put_contents($path, $content)) {
+        if (false === file_put_contents($path, $this->crypto->encrypt($content))) {
             throw new \RuntimeException('No se pudo guardar la factura del gasto.');
         }
 
         return 'var/gastos/' . $gastoId->value() . '/' . $filename;
+    }
+
+    public function readRelativePath(string $relativePath): string
+    {
+        $absolute = $this->getAbsolutePath($relativePath);
+        if (!is_file($absolute)) {
+            throw new \InvalidArgumentException('Archivo no encontrado.');
+        }
+
+        return $this->crypto->decrypt((string) file_get_contents($absolute));
     }
 
     public function deleteRelativePath(string $relativePath): void

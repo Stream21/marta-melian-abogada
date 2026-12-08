@@ -11,6 +11,7 @@ use App\Domain\Entity\FaseNegocioExpediente;
 use App\Domain\Entity\MetodoPagoExpediente;
 use App\Domain\Entity\PlanPagoExpediente;
 use App\Domain\Entity\SubfaseTramitacion;
+use App\Application\Service\TokenLookupHasher;
 use App\Domain\Repository\ExpedienteRepositoryInterface;
 use App\Domain\ValueObject\ClienteId;
 use App\Domain\ValueObject\ExpedienteId;
@@ -21,6 +22,7 @@ final class ExpedienteRepository implements ExpedienteRepositoryInterface
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private TokenLookupHasher $tokenLookupHasher,
     ) {
     }
 
@@ -46,7 +48,18 @@ final class ExpedienteRepository implements ExpedienteRepositoryInterface
 
     public function findByAccessToken(string $token): ?Expediente
     {
-        $orm = $this->entityManager->getRepository(ExpedienteOrm::class)->findOneBy(['accessToken' => $token]);
+        $repo = $this->entityManager->getRepository(ExpedienteOrm::class);
+        $hash = $this->tokenLookupHasher->hash($token);
+        $orm = $repo->findOneBy(['accessTokenHash' => $hash]);
+
+        if (!$orm instanceof ExpedienteOrm) {
+            // Legacy rows: clear token still stored; backfill hash on hit.
+            $orm = $repo->findOneBy(['accessToken' => $token]);
+            if ($orm instanceof ExpedienteOrm && null === $orm->getAccessTokenHash()) {
+                $orm->setAccessTokenHash($hash);
+                $this->entityManager->flush();
+            }
+        }
 
         return $orm instanceof ExpedienteOrm ? $this->ormToDomain($orm) : null;
     }
@@ -217,6 +230,10 @@ final class ExpedienteRepository implements ExpedienteRepositoryInterface
         $orm->setPlanPago($expediente->planPago()->value);
         $orm->setNumCuotas($expediente->numCuotas());
         $orm->setAccessToken($expediente->accessToken());
+        $token = $expediente->accessToken();
+        $orm->setAccessTokenHash(
+            null !== $token && '' !== $token ? $this->tokenLookupHasher->hash($token) : null,
+        );
         $orm->setFechaVencimientoFase($expediente->fechaVencimientoFase());
         $orm->setFechaUltimoCambioEstado($expediente->fechaUltimoCambioEstado());
         $orm->setFechaFirmaContrato($expediente->fechaFirmaContrato());

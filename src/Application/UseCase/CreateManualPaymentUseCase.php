@@ -7,6 +7,7 @@ namespace App\Application\UseCase;
 use App\Application\DTO\ManualPaymentRequest;
 use App\Application\DTO\PaymentResult;
 use App\Application\Port\ContratacionRealtimePort;
+use App\Application\Service\AssertExpedienteOperativo;
 use App\Application\Service\CalendarioCobrosService;
 use App\Application\Service\PaymentHoldedSyncService;
 use App\Domain\Entity\Payment;
@@ -30,6 +31,7 @@ final class CreateManualPaymentUseCase
         private CalendarioCobrosService $calendarioCobrosService,
         private ContratacionRealtimePort $realtime,
         private LoggerInterface $logger,
+        private AssertExpedienteOperativo $assertOperativo,
     ) {
     }
 
@@ -40,6 +42,12 @@ final class CreateManualPaymentUseCase
 
         if ($expediente === null) {
             return PaymentResult::failure('expediente_not_found', 'Expediente no encontrado.');
+        }
+
+        try {
+            ($this->assertOperativo)($expediente);
+        } catch (\InvalidArgumentException $e) {
+            return PaymentResult::failure('expediente_not_operativo', $e->getMessage());
         }
 
         $now = new \DateTimeImmutable('now');

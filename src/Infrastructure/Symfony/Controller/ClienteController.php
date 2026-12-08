@@ -97,15 +97,15 @@ final class ClienteController extends AbstractController
             return new Response('', Response::HTTP_NOT_FOUND);
         }
 
-        $absolute = $this->fileStorage->resolveAbsolutePath($relative);
-        if (!is_file($absolute)) {
+        try {
+            $content = $this->fileStorage->readRelativePath($relative);
+        } catch (\InvalidArgumentException) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
 
-        $response = new BinaryFileResponse($absolute);
-        $response->headers->set('Content-Type', $this->mimeDetector->detectFromPath($absolute));
-
-        return $response;
+        return new Response($content, 200, [
+            'Content-Type' => $this->mimeDetector->detectFromContent($content, pathinfo($relative, PATHINFO_EXTENSION)),
+        ]);
     }
 
     #[Route(path: '/{id}/sincronizar-holded', name: 'sincronizar_holded', methods: ['POST'], requirements: ['id' => '[0-9a-f-]{36}'])]

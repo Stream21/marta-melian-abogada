@@ -11,7 +11,8 @@
 | Staff | `Authorization: Bearer <JWT>` | Resto de `/api/*` |
 | Stripe | Firma `Stripe-Signature` | `POST /api/webhooks/stripe` |
 
-Casi todos los controllers staff usan `IS_AUTHENTICATED_FULLY` / `ROLE_USER`. No hay matriz fina admin vs user en rutas.
+Staff: `IS_AUTHENTICATED_FULLY` / `ROLE_USER`. **ROLE_ADMIN** requerido para: PUT config despacho, DSAR export/anonimizar.  
+Portal: rate limit en `/api/acceso/*`. Regenerar enlace: `POST /api/expedientes/{id}/regenerar-enlace`.
 
 ---
 
@@ -177,6 +178,6 @@ No hay envelope único `{ data, error }` en toda la API: mezclar `message` / `su
 | Canales notificación | solo `whatsapp` \| `email` |
 | IDs | UUID 36 en path |
 | Mock Holded | solo dev; header `key` = `HOLDED_MOCK_KEY` |
-| Rate limit API | [PENDIENTE] no hay throttle global en código |
+| Rate limit API | Login 20/5min · portal `/api/acceso` 120/min por IP (SimpleRateLimiter) |
 
 Multipart: campos de archivo según UseCase (`archivo`, múltiples, etc.) — inspeccionar controller antes de inventar nombres.

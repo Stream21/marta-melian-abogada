@@ -80,7 +80,27 @@ git push origin main
 
 (Usa la rama que tengáis; si no es `main`, cámbiala.)
 
-### B) En el servidor — bajar código y redesplegar
+### B) Claves de cifrado en el VPS (una vez; no van a git)
+
+Antes del primer deploy con vault de ficheros:
+
+```bash
+ssh -i ~/.ssh/hetzner-bufete root@178.104.183.66
+cd /opt/bufete-app
+docker compose -f docker-compose.yml -f docker-compose.staging.yml exec -T php \
+  php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'
+# Ejecutar dos veces → pegar en .env:
+# DOCUMENT_ENCRYPTION_KEY=...
+# SEARCH_INDEX_KEY=...
+nano .env
+docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d php
+# Guardar backup de esas claves fuera del servidor (BACKUP_RESTORE.md)
+exit
+```
+
+Sin estas claves `deploy-staging.sh` **aborta**.
+
+### C) En el servidor — bajar código y redesplegar
 
 ```bash
 ssh -i ~/.ssh/hetzner-bufete root@178.104.183.66
@@ -94,11 +114,11 @@ cd /opt/bufete-app
 # 1. Código nuevo (no pisa .env)
 git pull origin main
 
-# 2. Build frontend + contenedores + migraciones
+# 2. Build frontend + contenedores + migraciones + cifrar var/
 bash scripts/deploy-staging.sh
 ```
 
-### C) Comprobar
+### D) Comprobar
 
 ```bash
 curl -s https://app.martamelianguerraabogados.com/health
@@ -110,7 +130,7 @@ Abre en el navegador: https://app.martamelianguerraabogados.com
 
 ## Atajo: un solo comando desde tu PC
 
-Desde WSL / Git Bash (con la clave SSH):
+Desde WSL / Git Bash (con la clave SSH), **tras** `git push` y claves en `.env` del VPS:
 
 ```bash
 bash scripts/remote-deploy-staging.sh

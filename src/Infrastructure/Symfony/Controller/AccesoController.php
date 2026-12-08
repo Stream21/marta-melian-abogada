@@ -511,13 +511,14 @@ final class AccesoController extends AbstractController
             return new JsonResponse(['message' => 'Imagen no encontrada.'], Response::HTTP_NOT_FOUND);
         }
 
-        $absolute = $this->clienteFileStorage->resolveAbsolutePath($relativePath);
-        if (!is_readable($absolute)) {
+        try {
+            $content = $this->clienteFileStorage->readRelativePath($relativePath);
+        } catch (\InvalidArgumentException) {
             return new JsonResponse(['message' => 'Imagen no encontrada.'], Response::HTTP_NOT_FOUND);
         }
 
-        return new BinaryFileResponse($absolute, 200, [
-            'Content-Type' => $this->mimeDetector->detectFromPath($absolute),
+        return new Response($content, 200, [
+            'Content-Type' => $this->mimeDetector->detectFromContent($content, pathinfo($relativePath, PATHINFO_EXTENSION)),
             'Content-Disposition' => 'inline; filename="documento-identidad-' . $lado . '.jpg"',
             'Cache-Control' => 'private, max-age=300',
         ]);

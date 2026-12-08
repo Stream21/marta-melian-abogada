@@ -72,6 +72,9 @@ class ExpedienteOrm
     #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
     private ?string $accessToken = null;
 
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    private ?string $accessTokenHash = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $fechaVencimientoFase = null;
 
@@ -290,6 +293,16 @@ class ExpedienteOrm
     public function setAccessToken(?string $accessToken): void
     {
         $this->accessToken = $accessToken;
+    }
+
+    public function getAccessTokenHash(): ?string
+    {
+        return $this->accessTokenHash;
+    }
+
+    public function setAccessTokenHash(?string $accessTokenHash): void
+    {
+        $this->accessTokenHash = $accessTokenHash;
     }
 
     public function getFechaVencimientoFase(): ?\DateTimeImmutable

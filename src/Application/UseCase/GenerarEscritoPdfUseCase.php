@@ -69,9 +69,7 @@ final class GenerarEscritoPdfUseCase
         $despacho = ($this->obtenerDespacho)();
         $values = $this->variableResolver->resolve($despacho, $cliente, $tramite, $expediente);
         if (null !== $clientSignatureRelativePath && '' !== $clientSignatureRelativePath) {
-            $values['FIRMA_CLIENTE_DATA_URI'] = $this->toDataUri(
-                $this->expedienteStorage->getAbsolutePath($clientSignatureRelativePath),
-            );
+            $values['FIRMA_CLIENTE_DATA_URI'] = $this->toDataUriFromRelative($clientSignatureRelativePath);
         }
 
         $plantilla = $this->plantillaRepository->findByTramiteAndTipo(new TramiteId($tramiteId), $tipoEscrito);
@@ -97,15 +95,16 @@ final class GenerarEscritoPdfUseCase
         ];
     }
 
-    private function toDataUri(string $absolutePath): string
+    private function toDataUriFromRelative(string $relativePath): string
     {
-        if (!is_file($absolutePath)) {
+        try {
+            $content = $this->expedienteStorage->readRelativePath($relativePath);
+        } catch (\InvalidArgumentException) {
             return '';
         }
 
-        $mime = str_ends_with(strtolower($absolutePath), '.png') ? 'image/png' : 'image/jpeg';
-        $encoded = base64_encode((string) file_get_contents($absolutePath));
+        $mime = str_ends_with(strtolower($relativePath), '.png') ? 'image/png' : 'image/jpeg';
 
-        return 'data:' . $mime . ';base64,' . $encoded;
+        return 'data:' . $mime . ';base64,' . base64_encode($content);
     }
 }
