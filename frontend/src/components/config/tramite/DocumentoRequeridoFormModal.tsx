@@ -180,9 +180,9 @@ export function DocumentoRequeridoFormModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
+      <DialogContent className="flex max-h-[85vh] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <DialogHeader className="shrink-0 border-b border-border bg-muted/30 px-6 py-4 pr-12 text-left">
             <DialogTitle>
               {mode === 'create' ? 'Añadir documento' : 'Editar documento'}
             </DialogTitle>
@@ -192,7 +192,7 @@ export function DocumentoRequeridoFormModal({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-4 py-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-4">
             <div className="space-y-2">
               <Label htmlFor="doc-nombre">
                 Nombre <span className="text-destructive">*</span>
@@ -302,7 +302,7 @@ export function DocumentoRequeridoFormModal({
             </label>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="shrink-0 border-t border-border bg-muted/20 px-6 py-4 sm:justify-end">
             <Button
               type="button"
               variant="outline"
